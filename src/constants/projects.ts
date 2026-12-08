@@ -3,6 +3,51 @@ import { Project, PortfolioData } from "../types";
 export const projects: PortfolioData = {
   personal: [
     {
+      id: 25,
+      title: "AWS Serverless Event-Driven Order Pipeline",
+      description:
+        "Pipeline serverless de ingestão, validação e processamento de pedidos, construído em quatro laboratórios integrados da Escola da Nuvem. Recebe pedidos por API REST ou arquivos JSON no S3, converge os dois canais para uma fila FIFO e publica eventos no EventBridge para processamento assíncrono. Inclui operações de alteração e cancelamento, persistência em DynamoDB e notificações de erro. Projeto educacional documentado em Python 3.12 e Boto3, sem alegação de uso em produção.",
+      technologies: [
+        "Python 3.12",
+        "Boto3",
+        "AWS Lambda",
+        "Amazon API Gateway",
+        "Amazon SQS (FIFO/Standard)",
+        "Amazon EventBridge",
+        "Amazon S3",
+        "Amazon DynamoDB",
+        "Amazon SNS",
+        "AWS IAM",
+        "Amazon CloudWatch",
+      ],
+      status: "Concluído",
+      category: "Cloud Architecture",
+      startDate: "2026-12",
+      endDate: "2026-12",
+      image: "/banner-aws-order-pipeline-v2.png",
+      team: {
+        size: 1,
+        description: "Projeto individual desenvolvido em quatro laboratórios da Escola da Nuvem",
+        role: "AWS Serverless / Event-Driven",
+      },
+      highlights: [
+        "Dois canais de entrada: pedidos individuais via API REST e lotes JSON via S3",
+        "Validação compartilhada: os dois canais convergem para uma fila FIFO comum",
+        "EventBridge Classic distribui eventos para processamento assíncrono",
+        "Seis funções Lambda organizadas entre pré-validação, validação, ingestão, processamento, alteração e cancelamento",
+        "Filas de trabalho com DLQs configuradas para isolamento de falhas; o redirecionamento não foi comprovado em todos os testes",
+        "DynamoDB registra o histórico de arquivos e o estado dos pedidos",
+        "Operações de alteração e cancelamento atualizam os pedidos existentes por eventos",
+        "Documentação registra testes, falhas controladas, decisões de IAM e limites das evidências",
+      ],
+      featured: true,
+      links: {
+        github:
+          "https://github.com/GabrielF0900/aws-serverless-event-driven-order-pipeline",
+        case_study: null,
+      },
+    },
+    {
       id: 24,
       title: "Todo List K8s Lab: Do Microsserviço ao Cluster",
       description:
@@ -490,7 +535,7 @@ export const projects: PortfolioData = {
         "Resiliência a picos de carga",
         "Sem perda de dados",
       ],
-      featured: true,
+      featured: false,
       links: {
         github: "https://github.com/GabrielF0900/aws-resilient-order-processor",
         case_study: null,
