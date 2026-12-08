@@ -2,11 +2,11 @@
 // Atualizada automaticamente antes de cada push
 
 export const LAST_UPDATE = {
-  dia: 3,
-  mes: "outubro",
+  dia: 7,
+  mes: "dezembro",
   ano: 2026,
-  hora: 16,
-  minuto: 33,
+  hora: 21,
+  minuto: 27,
 };
 
 export function getLastUpdateFormatted(): string {

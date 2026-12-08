@@ -26,17 +26,17 @@ import { event } from "@/lib/gtag";
 import styles from "./ProjectsSection.module.css";
 
 const FEATURED_PROJECT_IDS = {
-  primary: 22,
+  primary: 25,
   springCloud: 23,
   kubernetes: 24,
-  resilientAudit: 8,
+  safeWallet: 22,
 } as const;
 
 const FEATURED_DISPLAY_TITLES: Record<number, string> = {
   22: "SafeWallet Core",
   23: "Spring Cloud Microservices",
   24: "Kubernetes Lab",
-  8: "AWS Resilient Order Processor",
+  25: "AWS Serverless Order Pipeline",
 };
 
 function getDisplayTitle(project: Project) {
@@ -307,11 +307,10 @@ export default function ProjectsSection() {
     [allProjects]
   );
 
-  const resilientAuditProject = useMemo(
+  const safeWalletProject = useMemo(
     () =>
       allProjects.find(
-        (project) =>
-          project.id === FEATURED_PROJECT_IDS.resilientAudit
+        (project) => project.id === FEATURED_PROJECT_IDS.safeWallet
       ),
     [allProjects]
   );
@@ -592,11 +591,11 @@ export default function ProjectsSection() {
                 />
               )}
 
-              {resilientAuditProject && (
+              {safeWalletProject && (
                 <FeaturedProject
-                  project={resilientAuditProject}
+                  project={safeWalletProject}
                   variant="secondary"
-                  eyebrow="PERFORMANCE BACKEND"
+                  eyebrow="CLOUD NATIVE / SEGURANÇA"
                   onMoreInfo={handleMoreInfo}
                 />
               )}
