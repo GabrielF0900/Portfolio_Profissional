@@ -76,8 +76,9 @@ void main() {
   float z = -dot(q, pole.xy) / pole.z;
   vec3 p = vec3(q, z);
   vec4 rings = getRings(length(p));
-  bool isBehind = z < 0.0 && d < 1.0;
-  if (!isBehind) {
+  /* atras do planeta, o anel some junto com a borda suave do disco */
+  rings.a *= z < 0.0 ? 1.0 - disc : 1.0;
+  if (rings.a > 0.0) {
     float along = dot(p, light);
     float shadow = along < 0.0 ? smoothstep(0.94, 1.04, length(p - light * along)) : 1.0;
     vec3 ice = rings.rgb * rings.rgb * (0.05 + 1.3 * shadow) * (0.55 + 0.45 * abs(dot(pole, light)) * 2.0);

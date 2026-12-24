@@ -25,12 +25,14 @@ import { StationCamera, type StationPose } from "./StationCamera";
 /** Inclinação real da órbita. A altitude é ampliada, para a estação não encostar nas nuvens. */
 const INCLINATION = MathUtils.degToRad(51.6);
 const ORBIT_RADIUS = 1.1;
+/** Perto da borda do planeta, a estação fica de perfil e a legenda se apaga. */
+const LABEL_FACING = 0.5;
 /** Uma volta real leva 92 minutos. */
 const ORBIT_SECONDS = 170;
 const ASCENDING_NODE = MathUtils.degToRad(-82);
-const STARTING_ANGLE = -0.75;
+const STARTING_ANGLE = -0.62;
 /** Tamanho em raios da Terra: ampliada de longe, para aparecer, e menor de perto. */
-const LENGTH_FROM_AFAR = 0.2;
+const LENGTH_FROM_AFAR = 0.26;
 const LENGTH_NEARBY = 0.05;
 
 /** Estação Espacial Internacional, em voo ao redor do planeta. */
@@ -57,15 +59,12 @@ export class InternationalSpaceStation {
     this.object.visible = false;
   }
 
-  /** Ponto da tela logo abaixo da estação, ou null se ela estiver atrás do planeta. */
+  /** Ponto da tela logo abaixo da estação, ou null se ela estiver de perfil ou atrás do planeta. */
   projectToScreen(camera: Camera): { x: number; y: number } | null {
     if (this.opacity.value < 0.5 || this.cameraView.presence > 0.1) return null;
-    const { position, length } = this.pose;
-    const toStation = position.clone().sub(camera.position);
-    const distance = toStation.length();
-    const alongRay = -camera.position.dot(toStation.normalize());
-    const missDistance = Math.sqrt(Math.max(0, camera.position.lengthSq() - alongRay ** 2));
-    if (missDistance < 1.01 && distance > alongRay) return null;
+    const { position, length, up } = this.pose;
+    const facing = camera.position.clone().sub(position).normalize().dot(up);
+    if (facing < LABEL_FACING) return null;
     const below = position
       .clone()
       .addScaledVector(new Vector3().setFromMatrixColumn(camera.matrixWorld, 1), -length * 0.42)
