@@ -23,12 +23,13 @@ export interface QualityLevel {
   planetShare: number;
 }
 
-/** Do melhor para o mais leve: o planeta cede primeiro, e a tela só depois. */
-function createLevels(devicePixelRatio: number): readonly QualityLevel[] {
+/** Do melhor para o mais leve: onde há planeta, ele cede primeiro, e a tela só depois. */
+function createLevels(devicePixelRatio: number, hasPlanet: boolean): readonly QualityLevel[] {
   const maximum = Math.min(devicePixelRatio, MAXIMUM_SCREEN_RATIO);
-  const lightestPlanet = PLANET_SHARES[PLANET_SHARES.length - 1];
+  const planetShares = hasPlanet ? PLANET_SHARES : [1];
+  const lightestPlanet = planetShares[planetShares.length - 1];
   return [
-    ...PLANET_SHARES.map((planetShare) => ({ screenRatio: maximum, planetShare })),
+    ...planetShares.map((planetShare) => ({ screenRatio: maximum, planetShare })),
     ...SCREEN_REDUCTIONS.map((reduction) => maximum * reduction)
       .filter((screenRatio) => screenRatio >= MINIMUM_SCREEN_RATIO)
       .map((screenRatio) => ({ screenRatio, planetShare: lightestPlanet })),
@@ -37,7 +38,7 @@ function createLevels(devicePixelRatio: number): readonly QualityLevel[] {
 
 /** Mede os quadros por segundo e escolhe a melhor resolução que mantém a animação fluida. */
 export class AdaptiveQuality {
-  private readonly levels = createLevels(window.devicePixelRatio || 1);
+  private readonly levels: readonly QualityLevel[];
   private index = 0;
   private smoothMeasures = 0;
   private slowMeasures = 0;
@@ -46,9 +47,12 @@ export class AdaptiveQuality {
   private frames = 0;
 
   constructor(
+    hasPlanet: boolean,
     private readonly onLevelChange: () => void,
     private readonly onLowPerformance: () => void,
-  ) {}
+  ) {
+    this.levels = createLevels(window.devicePixelRatio || 1, hasPlanet);
+  }
 
   get level(): QualityLevel {
     return this.levels[this.index];

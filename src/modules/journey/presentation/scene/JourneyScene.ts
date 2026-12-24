@@ -128,12 +128,13 @@ export class JourneyScene {
     this.isCompact = Math.min(this.viewport.width, this.viewport.height) < COMPACT_SCREEN_SIZE;
     this.loading = new LoadingTracker(LOADING_STEPS, this.prefersReducedMotion ? 0.8 : 5.2);
     this.orbitCamera = new OrbitCamera(this.viewport, this.prefersReducedMotion);
-    const createQuality = () =>
+    const createQuality = (hasPlanet: boolean) =>
       new AdaptiveQuality(
+        hasPlanet,
         () => this.applySize(),
         () => this.reduceDetail(),
       );
-    this.qualities = { space: createQuality(), salvador: createQuality() };
+    this.qualities = { space: createQuality(true), salvador: createQuality(false) };
     this.hotspots = new DetailHotspots(options.hotspots);
     this.narrator = new Narrator(narrations, this.sound, this.timeline, options.captions);
     this.director = new JourneyDirector({

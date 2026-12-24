@@ -16,7 +16,9 @@ vec2 noiseSlope(vec2 p) {
 }
 /* marolas em tres tamanhos: cada uma some quando fica menor que um ponto da tela */
 vec2 ripples(vec2 p, float d) {
-  vec2 g = noiseSlope(p * 1.5 + uTime * vec2(0.34, 0.5)) * 0.115 / (1.0 + d * 0.012);
+  vec2 g = vec2(0.0);
+  if (d > 500.0) return g;
+  g += noiseSlope(p * 1.5 + uTime * vec2(0.34, 0.5)) * 0.115 / (1.0 + d * 0.012);
   if (d < 130.0)
     g +=
       noiseSlope(mat2(0.8, 0.6, -0.6, 0.8) * p * 3.9 - uTime * vec2(0.8, 0.5)) *
@@ -59,7 +61,7 @@ void main() {
   vec3 o = waveField(vPosition.xz, d * 0.03);
   vec2 g = o.xy * mix(0.85, 1.0, uDawn);
   g += ripples(vPosition.xz, d);
-  float shine = glints(vPosition.xz, d);
+  float shine = d < 500.0 ? glints(vPosition.xz, d) : 0.0;
   vec3 N = normalize(vec3(-g.x * fd, 1.0, -g.y * fd));
   vec3 r = reflect(v, N);
   r.y = abs(r.y) + 0.004;
@@ -124,7 +126,7 @@ void main() {
         vec3(1.0, 0.86, 0.6) * (pow(s0, 16.0) * 1.5 + 0.1) * shine);
   }
   vec2 rf = vPosition.xz - uPortraitPosition;
-  c +=
+  if (uPortraitGlow > 0.001) c +=
     vec3(0.16, 0.42, 1.0) *
     exp(-dot(rf, rf) * 0.16) *
     uPortraitGlow *

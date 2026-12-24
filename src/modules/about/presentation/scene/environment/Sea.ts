@@ -34,7 +34,7 @@ function createSeaGeometry(rings: number, sectors: number): BufferGeometry {
 
 /** O mar em frente ao Farol da Barra, com reflexos, espuma e a esteira do saveiro. */
 export function createSea(uniforms: SalvadorUniforms, isCompact: boolean): Mesh {
-  const shadingWaves = isCompact ? 6 : 8;
+  const shadingWaves = isCompact ? 5 : 6;
   const sea = new Mesh(
     isCompact ? createSeaGeometry(80, 100) : createSeaGeometry(110, 140),
     new ShaderMaterial({
