@@ -43,6 +43,14 @@ export const narrationsData: Readonly<Record<NarrationId, Narration>> = {
     "moon-phases",
     "Daqui você também acompanha as fases da Lua, da Lua nova até a Lua de sangue. Escolha uma delas, se quiser.",
   ),
+  "black-hole": createNarration(
+    "black-hole",
+    "Este é um buraco negro. Do centro escuro, o horizonte de eventos, nem a luz escapa. Em volta, a matéria gira, e a gravidade curva a luz dela.",
+  ),
+  "falling-star": createNarration(
+    "falling-star",
+    "Agora repare na estrela. A gravidade puxa um lado mais do que o outro, e ela se estica em um fio de gás, até desaparecer.",
+  ),
   "salvador-arrival": createNarration(
     "salvador-arrival",
     "Chegamos a Salvador. O Farol da Barra ilumina a chegada, e é aqui que você conhece quem está por trás de tudo isso.",

@@ -12,6 +12,9 @@ interface ExplorePanelProps {
   /** Sem planeta, a Lua volta ao lugar. */
   onChoosePlanet: (planet: PlanetId | null) => void;
   onToggleStationFlight: () => void;
+  isAtBlackHole: boolean;
+  onToggleBlackHoleVisit: () => void;
+  onLaunchStar: () => void;
   onEruption: () => void;
   onStartTour: () => void;
 }
@@ -52,11 +55,12 @@ function SkyChoice(props: {
   );
 }
 
-const actionClassName = "narrow:min-w-0 narrow:flex-1 narrow:!whitespace-normal narrow:!px-2 narrow:text-sm narrow:leading-tight";
+const actionClassName = "narrow:min-w-0 narrow:flex-1 narrow:!min-h-11 narrow:!px-2 narrow:text-sm";
 
-/** Exploração livre: Lua, planetas, erupção solar e o voo com a Estação Espacial. */
+/** Exploração livre: Lua, planetas, erupção solar, Estação Espacial e buraco negro. */
 export function ExplorePanel(props: ExplorePanelProps) {
-  const { isVisible, moonPhaseIndex, chosenPlanet, isFollowingStation } = props;
+  const { isVisible, moonPhaseIndex, chosenPlanet, isFollowingStation, isAtBlackHole } = props;
+  const isNearPlanet = !isFollowingStation && !isAtBlackHole;
   const [showsPlanets, setShowsPlanets] = useState(false);
   const isPlanetTab = showsPlanets && chosenPlanet !== null;
   const showMoon = () => {
@@ -71,9 +75,9 @@ export function ExplorePanel(props: ExplorePanelProps) {
   return (
     <RevealPanel
       isVisible={isVisible}
-      className="pointer-events-none inset-x-0 bottom-[104px] text-center short:bottom-[84px] narrow:bottom-[150px] [&_button]:pointer-events-auto"
+      className="pointer-events-none inset-x-0 bottom-[104px] text-center short:bottom-[84px] narrow:bottom-[140px] [&_button]:pointer-events-auto"
     >
-      {!isFollowingStation && (
+      {isNearPlanet && (
         <>
           <p className="text-shadow-dark short:sr-only narrow:sr-only">Arraste para girar o planeta.</p>
           <div role="group" aria-label="O que ver de perto" className="-my-1 mx-auto flex w-max justify-center rounded-full short:mb-0 short:bg-ink/65">
@@ -113,26 +117,56 @@ export function ExplorePanel(props: ExplorePanelProps) {
           </div>
         </>
       )}
-      <div className="flex justify-center gap-3 narrow:gap-2 narrow:px-3.5">
-        <PillButton
-          variant={isFollowingStation ? "primary" : "secondary"}
-          className={actionClassName}
-          onClick={props.onToggleStationFlight}
-        >
-          {isFollowingStation ? "Voltar ao planeta" : "Voar com a ISS"}
-        </PillButton>
-        {!isFollowingStation && (
-          <PillButton
-            variant="secondary"
-            className={`motion-reduce:hidden ${actionClassName}`}
-            onClick={props.onEruption}
-          >
-            Ver erupção solar
+      <div className="flex justify-center gap-3 narrow:mx-auto narrow:grid narrow:grid-cols-2 narrow:gap-2 narrow:px-3.5">
+        {isFollowingStation && (
+          <PillButton variant="primary" className={actionClassName} onClick={props.onToggleStationFlight}>
+            Voltar ao planeta
           </PillButton>
         )}
-        <PillButton variant="secondary" className={actionClassName} onClick={props.onStartTour}>
-          Fazer a visita guiada
-        </PillButton>
+        {isAtBlackHole && (
+          <>
+            <PillButton
+              variant="primary"
+              className={actionClassName}
+              onClick={props.onToggleBlackHoleVisit}
+            >
+              Voltar à Terra
+            </PillButton>
+            <PillButton variant="secondary" className={actionClassName} onClick={props.onLaunchStar}>
+              Lançar uma estrela
+            </PillButton>
+          </>
+        )}
+        {isNearPlanet && (
+          <>
+            <PillButton
+              variant="secondary"
+              className={actionClassName}
+              onClick={props.onToggleStationFlight}
+            >
+              Voar com a ISS
+            </PillButton>
+            <PillButton
+              variant="secondary"
+              className={actionClassName}
+              onClick={props.onToggleBlackHoleVisit}
+            >
+              Ir ao buraco negro
+            </PillButton>
+            <PillButton
+              variant="secondary"
+              className={`motion-reduce:hidden ${actionClassName}`}
+              onClick={props.onEruption}
+            >
+              Ver erupção solar
+            </PillButton>
+          </>
+        )}
+        {!isAtBlackHole && (
+          <PillButton variant="secondary" className={actionClassName} onClick={props.onStartTour}>
+            Fazer a visita guiada
+          </PillButton>
+        )}
       </div>
     </RevealPanel>
   );

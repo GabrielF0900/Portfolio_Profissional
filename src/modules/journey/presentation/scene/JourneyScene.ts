@@ -2,10 +2,12 @@ import {
   LinearSRGBColorSpace,
   Scene,
   WebGLRenderer,
+  type CubeTexture,
   type Object3D,
   type Texture,
 } from "three";
 import { loadSalvadorScene, type SalvadorScene } from "@/modules/about/scene";
+import type { BlackHoleScene } from "@/modules/black-hole/scene";
 import { loadCertificationConstellation } from "@/modules/certifications/scene";
 import type { ContactStop } from "@/modules/contact";
 import { loadContactOrbit, type ContactOrbit } from "@/modules/contact/scene";
@@ -50,6 +52,7 @@ import { LoadingTracker } from "./LoadingTracker";
 import { getMoonPlacement, getPlanetPlacement } from "./moon-placements";
 import { OrbitalSections } from "./OrbitalSections";
 import { OrbitCamera } from "./OrbitCamera";
+import { PlanetDepartureView } from "./PlanetDepartureView";
 import { connectPointerControls } from "./PointerControls";
 import { SceneLabels, type LocationLabel, type SceneLabelElements } from "./SceneLabels";
 import { connectSectionGestures } from "./SectionGestures";
@@ -140,6 +143,9 @@ export class JourneyScene {
   private descent: DescentEffects | null = null;
   private nimba: Nimba | null = null;
   private labels: SceneLabels | null = null;
+  private blackHole: BlackHoleScene | null = null;
+  private isLoadingBlackHole = false;
+  private readonly planetDeparture = new PlanetDepartureView();
   private sizedPlace: JourneyPlace = "space";
   private resizeTimer = 0;
   private previousFrameTime = 0;
@@ -174,6 +180,7 @@ export class JourneyScene {
       sky: {
         triggerSolarEruption: () => this.space?.magneticField.erupt(),
         chooseMoonPhase: (index) => this.space?.moon?.cycle.choosePhase(index),
+        launchStar: () => this.blackHole?.launchStar(),
       },
       salvador: {
         enter: (stop, seconds) => this.salvador?.enter(stop, seconds),
@@ -272,6 +279,7 @@ export class JourneyScene {
     this.sound.dispose();
     this.space?.dispose();
     this.datacenter?.dispose();
+    this.blackHole?.dispose();
     this.renderer.dispose();
   }
 
@@ -434,6 +442,7 @@ export class JourneyScene {
       pointer: this.orbitCamera.pointerPosition,
       focusedDetail: this.focusedDetail,
     });
+    this.updateBlackHole(frame);
     this.orbitCamera.update(deltaSeconds, this.cameraViews);
     this.updateOpening(frame);
     if (this.place === "salvador") this.updateSalvador(frame);
@@ -442,6 +451,37 @@ export class JourneyScene {
     this.updateOverlay(frame);
     this.updateHotspots(frame);
     this.options.journey.setState({ displayedDetail: this.orbitalSections.displayedDetail });
+  }
+
+  /** O buraco negro só é baixado e montado quando alguém decide ir até ele. */
+  private async loadBlackHole(nebulaeMap: CubeTexture): Promise<void> {
+    if (this.isLoadingBlackHole) return;
+    this.isLoadingBlackHole = true;
+    const { BlackHoleScene: Scenery } = await import("@/modules/black-hole/scene");
+    if (this.isDisposed) return;
+    const blackHole = new Scenery(this.renderer, nebulaeMap, this.isCompact);
+    await this.renderer.compileAsync(blackHole.scene, blackHole.camera);
+    this.blackHole = blackHole;
+  }
+
+  private updateBlackHole(frame: FrameContext): void {
+    const { orbitCamera, blackHole } = this;
+    const { isAtBlackHole } = this.options.journey.getState();
+    if (!blackHole) {
+      const nebulaeMap = this.space?.nebulaeMap;
+      if (isAtBlackHole && nebulaeMap) void this.loadBlackHole(nebulaeMap);
+      return;
+    }
+    blackHole.update(frame, {
+      isVisiting: isAtBlackHole,
+      rotation: orbitCamera.manualRotation,
+      pointer: orbitCamera.pointerPosition,
+    });
+    this.planetDeparture.update(
+      blackHole.departure,
+      orbitCamera.camera.position,
+      orbitCamera.sunPosition,
+    );
   }
 
   private updateOpening(frame: FrameContext): void {
@@ -463,7 +503,9 @@ export class JourneyScene {
   private updateSpace(frame: FrameContext): void {
     const { space, orbitCamera } = this;
     if (!space) return;
-    const { phase, chosenPlanet, isFollowingStation } = this.options.journey.getState();
+    const { phase, chosenPlanet, isFollowingStation, isAtBlackHole } =
+      this.options.journey.getState();
+    const isAwayFromPlanet = isFollowingStation || isAtBlackHole || this.planetDeparture.presence > 0.05;
     const seconds = this.director.secondsSinceDeparture ?? -Infinity;
     const planetVisibility = this.prefersReducedMotion
       ? smootherStep((seconds - 0.2) / 0.6)
@@ -473,10 +515,10 @@ export class JourneyScene {
     const isAtSectionOverview = this.orbitalSections.isShowingOverview(phase);
     const location = this.getMarkedLocation(phase === "experience" && isAtSectionOverview);
     const isExploring =
-      phase === "exploring" && !isFollowingStation && orbitCamera.flightCompletion > 0.6;
+      phase === "exploring" && !isAwayFromPlanet && orbitCamera.flightCompletion > 0.6;
     const isMoonInView = isInOrbitalSection
       ? isAtSectionOverview
-      : !isFollowingStation && orbitCamera.flightCompletion > 0.55;
+      : !isAwayFromPlanet && orbitCamera.flightCompletion > 0.55;
 
     space.update(frame, {
       planetVisibility,
@@ -488,18 +530,18 @@ export class JourneyScene {
       lowCloudsIntensity: 1 - 0.12 * this.orbitalSections.presence,
       lowCloudsCenter: lowCloudsCenters[phase] ?? BRAZIL,
       showsComets:
-        !isApproachingPhase(phase) && !isInOrbitalSection && !isFollowingStation && planetVisibility > 0.6,
+        !isApproachingPhase(phase) && !isInOrbitalSection && !isAwayFromPlanet && planetVisibility > 0.6,
       satellitesOpacity: planetVisibility > 0.6 ? this.satellitesOpacity : 0,
       markedLocation: location?.place ?? null,
       /* no Contato, nada passa na frente da rede, do nome e do Sol */
-      showsRocks: hasPlanetFormed && phase !== "contact",
+      showsRocks: hasPlanetFormed && phase !== "contact" && !isAtBlackHole,
       isExploring,
       sunSetting: this.director.isAtFarewell ? "horizon" : isExploring ? "corner" : null,
       moonPlacement:
         hasPlanetFormed && isMoonInView ? getMoonPlacement(phase, frame.viewport.isNarrow) : null,
       chosenPlanet: isExploring ? chosenPlanet : null,
       planetPlacement: getPlanetPlacement(frame.viewport.isNarrow, chosenPlanet === "saturn"),
-      showsDistantPlanets: hasPlanetFormed && !this.director.isAtFarewell,
+      showsDistantPlanets: hasPlanetFormed && !this.director.isAtFarewell && !isAtBlackHole,
       isFollowingStation,
       pointer: orbitCamera.pointerPosition,
     });
@@ -508,7 +550,10 @@ export class JourneyScene {
       location && !(isInOrbitalSection && frame.viewport.isNarrow)
         ? { name: location.place.name, position: location.labelPosition }
         : null,
-      isExploring || phase === "welcome",
+      {
+        showsStation: isExploring || phase === "welcome",
+        eventHorizon: isAtBlackHole ? (this.blackHole?.shadowAnchor ?? null) : null,
+      },
     );
     if (space.moon) {
       this.options.journey.setState({ moonPhaseIndex: space.moon.cycle.phaseIndex });
@@ -593,11 +638,17 @@ export class JourneyScene {
     if (!space) return;
     const orbit = { scene: space.foreground, camera: this.orbitCamera.camera };
     const { scene, camera } = this.surfaceScene ?? orbit;
-    if (this.place === "space") space.prepareFrame(renderer, orbit.camera);
+    if (this.place === "space" && !this.blackHole?.isCovering) space.prepareFrame(renderer, orbit.camera);
     if (this.place === "datacenter") this.datacenter?.prepareFrame(renderer);
     renderer.clear();
-    if (space.background.visible) renderer.render(space.background, camera);
-    renderer.render(scene, camera);
+    if (!this.blackHole?.isCovering) {
+      if (space.background.visible) renderer.render(space.background, camera);
+      renderer.render(scene, camera);
+    }
+    if (this.blackHole?.isVisible) {
+      renderer.clearDepth();
+      renderer.render(this.blackHole.scene, this.blackHole.camera);
+    }
     if (!nimba?.object.visible && !descent?.isVisible) return;
     renderer.clearDepth();
     renderer.render(overlay, orbit.camera);
@@ -607,7 +658,8 @@ export class JourneyScene {
   private get cameraViews(): readonly SectionCameraView[] {
     const { cameraViews } = this.orbitalSections;
     const stationView = this.space?.station?.cameraView;
-    return stationView && stationView.presence > 0 ? [...cameraViews, stationView] : cameraViews;
+    const flights = [stationView, this.planetDeparture].filter((view) => view && view.presence > 0);
+    return [...cameraViews, ...(flights as SectionCameraView[])];
   }
 
   /** O destaque vale só na parada em que foi feito. */

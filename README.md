@@ -23,6 +23,7 @@ src/
     opening/           código que forma o nome e tela de carregamento
     guide/             Nimba: falas, legendas e forma
     space/             planeta, céu, Lua, Sol, cometas e satélites
+    black-hole/        buraco negro de “Explorar”: luz curvada, disco de matéria e corpos em queda
     about/             seção Sobre: textos e a cena de Salvador, com o Farol da Barra
     experience/        seção Experiência: textos, rota de luz e estações em órbita
     certifications/    seção Certificações: credenciais, satélites em órbita e telescópio

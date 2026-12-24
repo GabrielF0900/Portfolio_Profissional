@@ -109,6 +109,11 @@ export class OrbitCamera implements JourneyCamera {
     return this.smoothPointer;
   }
 
+  /** Giro dado pela pessoa, com o passeio lento já somado. */
+  get manualRotation(): Readonly<ManualRotation> {
+    return this.manual;
+  }
+
   get centerOffset(): { x: number; y: number } {
     return { x: this.pose.offsetX, y: this.pose.offsetY };
   }

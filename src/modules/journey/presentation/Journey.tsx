@@ -268,6 +268,9 @@ export function Journey({ children }: { children: ReactNode }) {
             isFollowingStation={state.isFollowingStation}
             onChoosePlanet={(planet) => sceneRef.current?.director.choosePlanet(planet)}
             onToggleStationFlight={() => sceneRef.current?.director.toggleStationFlight()}
+            isAtBlackHole={state.isAtBlackHole}
+            onToggleBlackHoleVisit={() => sceneRef.current?.director.toggleBlackHoleVisit()}
+            onLaunchStar={() => sceneRef.current?.director.launchStar()}
             onEruption={() => sceneRef.current?.director.triggerSolarEruption()}
             onStartTour={startTour}
           />

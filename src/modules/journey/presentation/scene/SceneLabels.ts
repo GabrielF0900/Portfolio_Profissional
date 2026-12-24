@@ -9,6 +9,13 @@ export interface SceneLabelElements {
   sun: HTMLElement;
   magneticField: HTMLElement;
   station: HTMLElement;
+  eventHorizon: HTMLElement;
+}
+
+export interface VisibleLabels {
+  showsStation: boolean;
+  /** Ponto da sombra do buraco negro na tela, ou null longe dele. */
+  eventHorizon: Readonly<ScreenPoint> | null;
 }
 
 interface ScreenPoint {
@@ -59,11 +66,17 @@ export class SceneLabels {
     private readonly space: SpaceScene,
   ) {}
 
-  update(frame: FrameContext, locationLabel: LocationLabel | null, showsStation: boolean): void {
+  update(
+    frame: FrameContext,
+    locationLabel: LocationLabel | null,
+    { showsStation, eventHorizon }: VisibleLabels,
+  ): void {
     this.updateLocation(frame, locationLabel);
     this.updateMoon(frame.viewport);
     this.updateMagneticField(frame);
     this.updateStation(frame, showsStation);
+    setVisible(this.elements.eventHorizon, eventHorizon !== null);
+    if (eventHorizon) placeLabel(this.elements.eventHorizon, eventHorizon, frame.viewport, -12);
   }
 
   hideAll(): void {
@@ -114,7 +127,7 @@ export class SceneLabels {
     const { isNarrow } = viewport;
     placeLabel(
       magneticField,
-      field.projectToScreen(camera, isNarrow ? 0.35 : 1.5, isNarrow ? -1.38 : -1.08),
+      field.projectToScreen(camera, isNarrow ? 0.35 : 1.5, isNarrow ? -1.22 : -1.08),
       viewport,
     );
     const { screenPosition, radius } = this.space.sun;

@@ -93,6 +93,8 @@ export interface JourneyState {
   /** Planeta visto de perto na exploração, ou null quando a Lua está em cena. */
   chosenPlanet: PlanetId | null;
   isFollowingStation: boolean;
+  /** A viagem está no buraco negro ou a caminho dele. */
+  isAtBlackHole: boolean;
   /** Parada da seção em visita, ou null fora das seções. */
   stopIndex: number | null;
   openDetail: OpenDetail | null;
@@ -121,6 +123,7 @@ export const initialJourneyState: JourneyState = {
   moonPhaseIndex: 1,
   chosenPlanet: null,
   isFollowingStation: false,
+  isAtBlackHole: false,
   stopIndex: null,
   openDetail: null,
   displayedDetail: null,
