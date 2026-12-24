@@ -8,6 +8,6 @@ float getLight(vec2 q, float d) {
     pow(1.0 - s, 3.0) *
     smoothstep(0.0, 0.5, vUv.x) *
     smoothstep(1.0, 0.85, vUv.x) *
-    0.85;
+    1.3;
   return o;
 }

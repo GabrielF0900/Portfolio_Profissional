@@ -5,6 +5,7 @@ import type { SectionTour } from "../domain/section-tour";
 export const certificationsTourData: SectionTour<CertificationStop, NarrationId> = {
   sectionId: "certificacoes",
   title: "Certificações",
+  nextSection: "projetos",
   stops: [
     {
       id: "overview",

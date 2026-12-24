@@ -76,7 +76,7 @@ export class DeploymentStation extends OrbitalStation {
     );
     for (const { x, title, detail } of portals) {
       const position = [x, -0.445, 0.12] as const;
-      this.addLabel({ title, detail, position, width: 0.545, textureWidth: 570 });
+      this.addLabel({ title, detail, position, width: 0.55, textureWidth: 570 });
     }
   }
 

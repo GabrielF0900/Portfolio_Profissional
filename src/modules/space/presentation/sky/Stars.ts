@@ -45,8 +45,8 @@ function createStarsGeometry(count: number): BufferGeometry {
     positions.push(...direction.multiplyScalar(SKY_RADIUS).toArray());
 
     const brightness = Math.pow(random(), 7);
-    colors.push(...pickColor(random()).map((channel) => channel * (0.34 + brightness * 0.9)));
-    sizes.push(1.25 + brightness * 3.2);
+    colors.push(...pickColor(random()).map((channel) => channel * (0.5 + brightness * 1.1)));
+    sizes.push(1.5 + brightness * 3.8);
   }
 
   const geometry = new BufferGeometry();

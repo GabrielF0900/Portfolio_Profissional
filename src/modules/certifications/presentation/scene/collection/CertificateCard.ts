@@ -11,8 +11,8 @@ export interface CertificateCardData extends CertificateCardText {
   slug: string;
 }
 
-const WIDTH = 0.36;
-const HEIGHT = 0.18;
+const WIDTH = 0.392;
+const HEIGHT = 0.196;
 const FOCUS_SPEED = 9;
 
 /** Cartão de um certificado na órbita do telescópio. Destacado, vem para a frente. */

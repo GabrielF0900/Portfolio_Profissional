@@ -2,9 +2,9 @@ uniform float uTime;
 varying vec2 vStrand;
 void main() {
   vStrand = position.xy;
-  float a = vStrand.x * 70.0 + vStrand.y * 1.047 - uTime * 0.9 * (mod(vStrand.y, 2.0) * 2.0 - 1.0),
+  float a = vStrand.x * 70.0 + vStrand.y * 0.698 - uTime * 0.9 * (mod(vStrand.y, 2.0) * 2.0 - 1.0),
     R =
-      0.004 *
+      (0.0034 + 0.0011 * mod(vStrand.y, 3.0)) *
       (1.0 +
         0.45 * sin(vStrand.x * 46.0 + vStrand.y * 2.1 - uTime * 1.3) +
         0.25 * sin(vStrand.x * 110.0 + uTime * 2.1 + vStrand.y));

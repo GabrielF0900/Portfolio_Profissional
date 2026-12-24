@@ -14,7 +14,6 @@ interface CertificationStopPanelsProps {
   onFocusDetail: (id: string | null) => void;
   onOpenDetail: (id: string, event: MouseEvent<HTMLElement>) => void;
   onReturnToPlanet: () => void;
-  onReadNextSection: () => void;
 }
 
 interface CredentialSummaryProps {
@@ -50,7 +49,7 @@ function CredentialSummary(props: CredentialSummaryProps) {
 
 /** Textos das seis paradas da seção Certificações. */
 export function CertificationStopPanels(props: CertificationStopPanelsProps) {
-  const { visibleStop, onFocusDetail, onOpenDetail, onReturnToPlanet, onReadNextSection } = props;
+  const { visibleStop, onFocusDetail, onOpenDetail, onReturnToPlanet } = props;
   const { overview, solutionsArchitect, cloudPractitioner, restart, inProgress } =
     certificationStopsData;
 
@@ -102,13 +101,6 @@ export function CertificationStopPanels(props: CertificationStopPanelsProps) {
           >
             Voltar ao planeta
           </PillButton>
-          <p className="flex-1 text-[15px]">
-            A seguir: Projetos, por enquanto{" "}
-            <button type="button" className="text-link" onClick={onReadNextSection}>
-              em texto
-            </button>
-            .
-          </p>
         </div>
       </StopPanel>
     </>

@@ -7,6 +7,29 @@ uniform sampler2D uNoise;
 float hash(vec2 cell) {
   return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
 }
+/* leitura cubica: as luzes ficam redondas, e nao quadradas, quando a camera chega perto */
+float readNightLights(vec2 q) {
+  vec2 size = vec2(2048.0, 1024.0),
+    p = q * size - 0.5,
+    f = fract(p);
+  p -= f;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)),
+    w1 = 1.0 + f * f * (-2.5 + 1.5 * f),
+    w3 = f * f * (-0.5 + 0.5 * f),
+    w2 = 1.0 - w0 - w1 - w3,
+    w12 = w1 + w2,
+    a = (p - 0.5) / size,
+    b = (p + 0.5 + w2 / w12) / size,
+    c = (p + 2.5) / size;
+  return max(
+    texture2D(uNightLightsMap, b).r * w12.x * w12.y +
+      texture2D(uNightLightsMap, vec2(b.x, a.y)).r * w12.x * w0.y +
+      texture2D(uNightLightsMap, vec2(b.x, c.y)).r * w12.x * w3.y +
+      texture2D(uNightLightsMap, vec2(a.x, b.y)).r * w0.x * w12.y +
+      texture2D(uNightLightsMap, vec2(c.x, b.y)).r * w3.x * w12.y,
+    0.0
+  );
+}
 float cloudCoverage(vec2 q) {
   return max(
     texture2D(uCloudMap, q).r,
@@ -30,7 +53,7 @@ void main() {
   vec3 N = normalize(vWorldPosition),
     v = normalize(uCameraPosition - vWorldPosition);
   float s = dot(N, uSunDirection),
-    dia = smoothstep(-0.1, 0.46, s);
+    dia = smoothstep(-0.1, 0.38, s);
   vec3 le = normalize(cross(vec3(0.0, 1.0, 0.0), N)),
     no = cross(N, le);
   vec2 W = vUv * vec2(2.0, 1.0);
@@ -75,8 +98,14 @@ void main() {
       ).g
     ) *
     smoothstep(0.35, 0.7, texture2D(uNoise, W * 1.7 + 0.37).r) *
-    0.32;
-  vec3 c = texture2D(uDayMap, vUv).rgb;
+    0.2 *
+    (1.0 - 0.7 * uProximity);
+  /* o litoral ganha recortes finos quando a camera chega perto */
+  vec2 coast =
+    vUv +
+    (texture2D(uNoise, W * 21.0).rg - 0.5) * vec2(0.0024, 0.0048) * uProximity +
+    (texture2D(uNoise, W * 73.0).rg - 0.5) * vec2(0.0009, 0.0018) * uProximity;
+  vec3 c = texture2D(uDayMap, coast).rgb;
   c *= c;
   float agua = smoothstep(0.02, 0.1, c.b - c.r);
   float cz = dot(c, vec3(0.3, 0.55, 0.15));
@@ -101,19 +130,19 @@ void main() {
     );
   }
   float re = clamp(1.0 + (dot(Nr, uSunDirection) - s) * 1.7, 0.35, 1.8);
-  vec3 mar = mix(vec3(0.0025, 0.016, 0.072), vec3(0.006, 0.095, 0.215), smoothstep(0.05, 0.2, cz));
+  vec3 mar = mix(vec3(0.0015, 0.02, 0.105), vec3(0.002, 0.082, 0.25), smoothstep(0.05, 0.2, cz));
   {
-    vec3 cb = texture2D(uDayMap, vUv, 4.0).rgb;
+    vec3 cb = texture2D(uDayMap, coast, 4.0).rgb;
     cb *= cb;
     float cos1 = agua * (1.0 - smoothstep(0.0, 0.085, cb.b - cb.r));
-    mar += vec3(0.01, 0.15, 0.17) * cos1 * cos1;
-    mar *= 0.8 + 0.42 * texture2D(uNoise, W * 7.0 + cur * 0.03).g;
+    mar += vec3(0.0, 0.21, 0.22) * cos1 * cos1;
+    mar *= 0.62 + 0.8 * texture2D(uNoise, W * 7.0 + cur * 0.03).g;
   }
-  vec3 terr = mix(vec3(cz), c, 1.12) * vec3(1.05, 0.98, 0.84) * 0.98 * re;
+  vec3 terr = max(mix(vec3(cz), c, 1.3), 0.0) * vec3(1.06, 1.02, 0.8) * 1.08 * re;
   c = mix(terr, mar, agua);
   vec3 h = normalize(uSunDirection + v);
-  vec3 quente = mix(vec3(1.0, 0.56, 0.3), vec3(1.0), smoothstep(0.0, 0.42, s));
-  vec3 o = c * quente * (1.0 - so * 0.62) * dia * 1.18;
+  vec3 quente = mix(mix(vec3(1.0, 0.56, 0.3), vec3(1.0, 0.8, 0.62), uProximity), vec3(1.0), smoothstep(0.0, 0.26, s));
+  vec3 o = c * quente * (1.0 - so * mix(0.62, 0.42, uProximity)) * dia * (1.26 + 0.16 * uProximity);
   vec2 on = vec2(0.0);
   if (agua * dia > 0.02) {
     float k1 = mix(60.0, 150.0, uProximity);
@@ -132,21 +161,26 @@ void main() {
   float br = max(dot(normalize(N + (le * on.x + no * on.y) * 0.1 * agua), h), 0.0);
   o +=
     agua *
-    (pow(br, 380.0) * 0.42 + pow(br, 46.0) * 0.085) *
+    (pow(br, 420.0) * 0.34 + pow(br, 60.0) * 0.045) *
     vec3(1.0, 0.84, 0.62) *
     dia *
     (1.0 - nu);
-  float cl = smoothstep(0.04, 0.62, nu);
+  float cl = smoothstep(mix(0.04, 0.2, uProximity), mix(0.62, 0.46, uProximity), nu);
   vec3 cn =
-    mix(vec3(1.0, 0.52, 0.3), vec3(0.97, 0.98, 1.0), smoothstep(0.02, 0.44, s)) *
-    (dia * 1.02 + 0.0018) *
-    (0.8 + relv * 0.85 + 0.1 * nu);
+    mix(
+      mix(vec3(1.0, 0.5, 0.3), vec3(1.0, 0.8, 0.68), uProximity),
+      vec3(0.98, 0.99, 1.0),
+      smoothstep(0.0, 0.24, s)
+    ) *
+    (dia * (1.02 + 0.3 * uProximity) + 0.0018) *
+    /* a sombra das nuvens e azul, como o ceu que a ilumina, e nao cinza */
+    mix(mix(vec3(0.5, 0.63, 0.92), vec3(0.6, 0.76, 1.04), uProximity), vec3(1.0), clamp(0.72 + relv * 1.7 + 0.16 * nu, 0.0, 1.12));
   o = mix(o, cn * vec3(0.92, 0.96, 1.04), fi * (1.0 - cl));
   o = mix(o, cn, cl * 0.95);
   o += vec3(1.0, 0.36, 0.12) * exp(-pow((s - 0.02) / 0.06, 2.0)) * (0.012 + nu * 0.1);
   float noite = 1.0 - smoothstep(-0.16, 0.1, s);
   if (noite > 0.01) {
-    float lu = texture2D(uNightLightsMap, vUv).r;
+    float lu = readNightLights(vUv);
     float ci =
       0.86 +
       0.14 *
@@ -157,11 +191,11 @@ void main() {
       float rua =
         smoothstep(0.4, 0.74, texture2D(uNoise, W * 210.0).a) * 1.5 +
         smoothstep(0.5, 0.9, hl) * 0.5;
-      lu *= mix(1.0, 0.25 + rua, uProximity * 1.0);
+      lu *= mix(0.8, 0.25 + rua, uProximity);
     }
     o +=
-      (mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.86, 0.62), lu) * lu * 2.5 * ci +
-        vec3(1.0, 0.42, 0.12) * hl * hl * 0.34) *
+      (mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.86, 0.62), lu) * lu * 2.7 * ci +
+        vec3(1.0, 0.46, 0.14) * hl * hl * 0.6) *
       noite *
       (1.0 - cl * 0.6);
     o +=
@@ -203,9 +237,11 @@ void main() {
   float f = 1.0 - max(dot(N, v), 0.0);
   float lit = smoothstep(-0.28, 0.45, s);
   o +=
-    vec3(0.07, 0.3, 1.0) * pow(f, 3.4) * lit * 0.85 +
+    vec3(0.05, 0.32, 1.0) * pow(f, 3.4) * lit * 0.95 +
     vec3(0.42, 0.76, 1.0) * pow(f, 9.0) * lit * 0.85 +
     vec3(0.02, 0.06, 0.2) * pow(f, 4.2) * 0.6;
-  o = 1.0 - exp(-o * 1.6);
+  o = 1.0 - exp(-o * 1.72);
+  /* cor mais viva e sombras mais fundas, sem estourar as nuvens */
+  o = max(mix(vec3(dot(o, vec3(0.3, 0.59, 0.11))), o, 1.2), 0.0);
   gl_FragColor = vec4(pow(o, vec3(0.4545)) * uVisibility, 1.0);
 }

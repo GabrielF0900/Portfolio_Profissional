@@ -26,8 +26,10 @@ src/
     about/             seção Sobre: textos e a cena de Salvador, com o Farol da Barra
     experience/        seção Experiência: textos, rota de luz e estações em órbita
     certifications/    seção Certificações: credenciais, satélites em órbita e telescópio
-    projects/  technologies/  contact/
+    projects/          seção Projetos: arquiteturas em funcionamento, índice e miniaturas 3D
+    technologies/  contact/
   shared/              peças sem regra de negócio: áudio, estado, matemática, 3D e interface
+                       (`three/reduced-resolution` calcula o planeta em menos pontos e devolve a nitidez)
 ```
 
 Dentro de um módulo:

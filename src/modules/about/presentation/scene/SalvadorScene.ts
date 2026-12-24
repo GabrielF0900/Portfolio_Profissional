@@ -75,7 +75,7 @@ export class SalvadorScene {
     this.shootingStars = new ShootingStars(time, uniforms.uDawn);
     this.lighthouse = new Lighthouse(uniforms, isCompact);
     this.portrait = new Portrait(uniforms, pixelScale, photo, isCompact);
-    this.resume = new ResumePages(uniforms, resumePages);
+    this.resume = new ResumePages(uniforms, pixelScale, resumePages, isCompact);
     this.strengths = {
       "cloud-first": new StrengthDisplay(
         new CloudSymbol(symbolOptions, puffTexture),

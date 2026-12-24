@@ -75,7 +75,7 @@ export class QualityShield implements Achievement {
           {
             geometry: createShieldGeometry(),
             color: (_x, _y, z) =>
-              Math.abs(z) > FACE_DEPTH ? [0.1, 0.26, 0.74] : stationColors.steel,
+              Math.abs(z) > FACE_DEPTH ? [0.08, 0.28, 0.9] : stationColors.steel,
           },
         ],
         createMetalMaterial(context, opacity, { glow: shieldGlow }),

@@ -3,6 +3,7 @@ import {
   OrbitalSection,
   type OrbitalSectionOptions,
 } from "@/shared/three/orbital-section/OrbitalSection";
+import type { OverviewStars } from "@/shared/three/orbital-section/OverviewStars";
 import { certificationStops, type CertificationStop } from "../../domain/certification-stop";
 import { CertificationsCamera } from "./CertificationsCamera";
 import type { CertificateCardData } from "./collection/CertificateCard";
@@ -11,7 +12,7 @@ import { stationPlacements } from "./constellation-layout";
 import { CredentialStation, type CredentialStationOptions } from "./credential/CredentialStation";
 import { createBoxBody, createCylinderBody } from "./credential/satellite-bodies";
 import { OrbitRing } from "./orbit/OrbitRing";
-import { OrbitStars } from "./orbit/OrbitStars";
+import { createOrbitStars } from "./orbit/orbit-stars";
 import { RestartStation, type RestartStationImages } from "./restart/RestartStation";
 import { UpcomingStation, type UpcomingCertification } from "./upcoming/UpcomingStation";
 
@@ -32,7 +33,7 @@ const STARS_START = 0.6;
 /** Seção Certificações: cinco satélites em uma órbita em volta do planeta. */
 export class CertificationConstellation extends OrbitalSection<CertificationStop> {
   private readonly ring: OrbitRing;
-  private readonly stars: OrbitStars;
+  private readonly stars: OverviewStars;
 
   constructor(options: CertificationConstellationOptions) {
     super(options, {
@@ -42,7 +43,7 @@ export class CertificationConstellation extends OrbitalSection<CertificationStop
     });
     const { context } = this;
     this.ring = new OrbitRing(context);
-    this.stars = new OrbitStars(context);
+    this.stars = createOrbitStars(context);
     this.assemble(
       [
         new CredentialStation(context, stationPlacements[0], {

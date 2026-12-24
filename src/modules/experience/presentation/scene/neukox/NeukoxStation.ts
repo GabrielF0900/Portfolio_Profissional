@@ -14,13 +14,16 @@ import { ProjectCard } from "./ProjectCard";
 import coreGlow from "./shaders/core-glow.chunk.glsl";
 import energyCoreFragment from "./shaders/energy-core.frag.glsl";
 import energyCoreVertex from "./shaders/energy-core.vert.glsl";
+import hullLights from "./shaders/hull-lights.chunk.glsl";
 import orbitingDust from "./shaders/orbiting-dust.chunk.glsl";
 import ringLights from "./shaders/ring-lights.chunk.glsl";
+import solarCells from "./shaders/solar-cells.chunk.glsl";
 import shipTrail from "./shaders/ship-trail.chunk.glsl";
 import {
   createHubParts,
   createInnerRingParts,
   createShipParts,
+  createSolarWingParts,
   createWheelParts,
 } from "./station-parts";
 
@@ -51,12 +54,17 @@ export class NeukoxStation extends OrbitalStation {
   constructor(context: StationContext, placement: Matrix4) {
     super(context, placement);
     const metal = createMetalMaterial(context, this.opacity);
-    this.wheel = createMetalMesh(createWheelParts(), metal);
+    const hull = createMetalMaterial(context, this.opacity, { glow: hullLights });
+    this.wheel = createMetalMesh(createWheelParts(), hull);
     this.innerRing = createMetalMesh(createInnerRingParts(), metal);
     this.hub.add(
       this.wheel,
       this.innerRing,
       createMetalMesh(createHubParts(), metal),
+      createMetalMesh(
+        createSolarWingParts(),
+        createMetalMaterial(context, this.opacity, { glow: solarCells }),
+      ),
       this.createCore(),
       ...this.createLights(),
     );
@@ -77,14 +85,14 @@ export class NeukoxStation extends OrbitalStation {
       ...orbits,
       createLightDust(context, {
         motion: orbitingDust,
-        count: context.isCompact ? 40 : 90,
+        count: context.isCompact ? 50 : 140,
         color: [0.5, 0.8, 1],
         size: 7,
         opacity: this.opacity,
       }),
       ...this.cards.map(({ object }) => object),
     );
-    this.addLabel({ title: "Neukox", position: [0, -0.51, 0.3], width: 0.62 });
+    this.addLabel({ title: "Neukox", position: [0, -0.51, 0.3], width: 0.7 });
   }
 
   override get detailTargets(): readonly DetailTarget[] {
@@ -127,7 +135,7 @@ export class NeukoxStation extends OrbitalStation {
     const glow = createLightPlane(context, {
       shape: coreGlow,
       color: [0.35, 0.8, 1],
-      size: [0.62, 0.62],
+      size: [0.8, 0.8],
       opacity,
     });
     glow.position.z = 0.19;
@@ -145,10 +153,10 @@ export class NeukoxStation extends OrbitalStation {
     const trail = createLightPlane(this.context, {
       shape: shipTrail,
       color: [0.45, 0.8, 1],
-      size: [0.17, 0.02],
+      size: [0.24, 0.028],
       opacity: this.opacity,
     });
-    trail.position.x = -0.115;
+    trail.position.x = -0.16;
     return new Group().add(createMetalMesh(createShipParts(), metal), trail);
   }
 }

@@ -76,10 +76,37 @@ function createSpokes(): ColoredPart[] {
 export function createWheelParts(): ColoredPart[] {
   return [
     { geometry: new TorusGeometry(WHEEL_RADIUS, 0.04, 16, 96), color: getWheelColor },
+    { geometry: placed(new TorusGeometry(WHEEL_RADIUS - 0.03, 0.004, 8, 120), 0, 0, 0.032), color: cyanLight },
+    { geometry: placed(new TorusGeometry(WHEEL_RADIUS + 0.03, 0.003, 8, 120), 0, 0, 0.032), color: ORANGE_LIGHT },
     ...createWindows(),
     ...createDockingPorts(),
     ...createSpokes(),
   ];
+}
+
+/** Asas de energia atrás do aro, com braços e luzes de ponta. */
+export function createSolarWingParts(): ColoredPart[] {
+  return [-1, 1].flatMap((side): ColoredPart[] => [
+    {
+      geometry: placed(
+        rotated(new CylinderGeometry(0.008, 0.008, 0.6, 8), 0, 0, Math.PI / 2),
+        side * 0.3,
+        0,
+        -0.2,
+      ),
+      color: mediumSteel,
+    },
+    ...[0.2, 0.36, 0.52].map(
+      (x): ColoredPart => ({
+        geometry: placed(new BoxGeometry(0.145, 0.2, 0.006), side * x, 0, -0.2),
+        color: [0.07, 0.18, 0.62],
+      }),
+    ),
+    {
+      geometry: placed(new SphereGeometry(0.012, 10, 8), side * 0.605, 0, -0.2),
+      color: side > 0 ? [0.5, 2.4, 1.2] : [2.6, 0.5, 0.4],
+    },
+  ]);
 }
 
 /** Anel de dentro, que gira ao contrário do aro. */
@@ -121,10 +148,10 @@ export function createHubParts(): ColoredPart[] {
 export function createShipParts(): ColoredPart[] {
   return [
     {
-      geometry: rotated(new ConeGeometry(0.014, 0.052, 10), 0, 0, -Math.PI / 2),
+      geometry: rotated(new ConeGeometry(0.02, 0.074, 12), 0, 0, -Math.PI / 2),
       color: [0.86, 0.9, 0.97],
     },
-    { geometry: placed(new BoxGeometry(0.02, 0.006, 0.05), -0.012, 0, 0), color: blue },
-    { geometry: placed(new SphereGeometry(0.007, 8, 6), -0.03, 0, 0), color: [0.6, 2, 2.6] },
+    { geometry: placed(new BoxGeometry(0.03, 0.007, 0.07), -0.017, 0, 0), color: blue },
+    { geometry: placed(new SphereGeometry(0.011, 10, 8), -0.042, 0, 0), color: [0.6, 2, 2.6] },
   ];
 }

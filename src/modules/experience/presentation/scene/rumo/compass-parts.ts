@@ -55,7 +55,7 @@ export function createDialParts(): ColoredPart[] {
     { geometry: new TorusGeometry(0.66, 0.034, 18, 120), color: getRimColor },
     { geometry: new TorusGeometry(0.6, 0.008, 8, 110), color: cyanLight },
     { geometry: new TorusGeometry(0.2, 0.008, 8, 60), color: AREA_LINE_COLOR },
-    { geometry: placed(backPlate, 0, 0, -0.03), color: [0.045, 0.085, 0.23] },
+    { geometry: placed(backPlate, 0, 0, -0.03), color: [0.025, 0.08, 0.3] },
     ...areaLines,
     ...tickMarks,
   ];

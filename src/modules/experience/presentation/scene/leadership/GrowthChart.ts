@@ -50,7 +50,7 @@ export class GrowthChart implements Achievement {
         [
           {
             geometry: placed(new BoxGeometry(0.078, 1, 0.078), 0, 0.5, 0),
-            color: (_x, y) => [lerp(0.1, 0.42, y), lerp(0.3, 0.78, y), lerp(0.8, 1, y)],
+            color: (_x, y) => [lerp(0.05, 0.3, y), lerp(0.3, 0.9, y), 1],
           },
         ],
         columnMetal,

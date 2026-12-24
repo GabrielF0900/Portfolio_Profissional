@@ -25,7 +25,14 @@ export type NarrationId =
   | "cloud-practitioner"
   | "aws-restart-program"
   | "certifications-in-progress"
-  | "other-certificates";
+  | "other-certificates"
+  | "projects-on-the-planet"
+  | "order-pipeline"
+  | "kubernetes-lab"
+  | "spring-cloud-microservices"
+  | "safewallet-core"
+  | "cityshield"
+  | "other-projects";
 
 export interface Narration {
   text: string;

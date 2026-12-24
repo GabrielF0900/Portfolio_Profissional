@@ -53,6 +53,11 @@ export abstract class OrbitalSection<StopId extends string = string> {
     return this.isVisiting && this.stopIndex === 0;
   }
 
+  /** Detalhe que a cena mostra por conta própria, para o texto ao lado acompanhar. */
+  get displayedDetail(): string | null {
+    return null;
+  }
+
   /** Objetos que abrem um detalhe na parada atual. */
   get detailTargets(): readonly DetailTarget[] {
     if (!this.isVisiting || this.stopIndex === 0) return [];

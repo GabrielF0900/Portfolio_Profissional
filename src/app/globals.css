@@ -36,6 +36,59 @@
       0 0 6px #000;
   }
 
+  /*
+   * Os textos de uma parada surgem um depois do outro: sobem de leve e ganham foco.
+   * Ao sair, somem juntos e mais rápido, para dar lugar à próxima cena.
+   */
+  .staged-reveal > h2,
+  .staged-reveal > div > * {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(26px);
+    transition:
+      opacity 0.45s ease,
+      filter 0.45s ease,
+      transform 0.45s ease;
+  }
+
+  .staged-reveal > h2 {
+    letter-spacing: 0.02em;
+    transform: translateY(18px);
+  }
+
+  .staged-reveal.is-revealed > h2,
+  .staged-reveal.is-revealed > div > * {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+    transition:
+      opacity 1.15s theme("transitionTimingFunction.settle") var(--reveal-delay, 0.6s),
+      filter 1.15s theme("transitionTimingFunction.settle") var(--reveal-delay, 0.6s),
+      transform 1.3s theme("transitionTimingFunction.settle") var(--reveal-delay, 0.6s),
+      letter-spacing 1.5s theme("transitionTimingFunction.settle") 0.1s;
+  }
+
+  .staged-reveal.is-revealed > h2 {
+    --reveal-delay: 0.1s;
+    letter-spacing: -0.022em;
+  }
+
+  .staged-reveal > div > :nth-child(1) {
+    --reveal-delay: 0.3s;
+  }
+
+  .staged-reveal > div > :nth-child(2) {
+    --reveal-delay: 0.46s;
+  }
+
+  .staged-reveal > div > :nth-child(3) {
+    --reveal-delay: 0.62s;
+  }
+
+  .staged-reveal > div > :nth-child(n + 4) {
+    --reveal-delay: 0.78s;
+  }
+
   /* Sombras suaves que separam os textos da cena. */
   .caption-shade::before,
   .panel-shade::before,
@@ -82,5 +135,12 @@
   *::before,
   *::after {
     transition-duration: 0.2s !important;
+    transition-delay: 0s !important;
+  }
+
+  .staged-reveal > h2,
+  .staged-reveal > div > * {
+    filter: none;
+    transform: none;
   }
 }

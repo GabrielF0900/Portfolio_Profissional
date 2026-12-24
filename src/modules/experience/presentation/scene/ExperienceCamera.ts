@@ -9,7 +9,7 @@ import {
 import { stationAxes, toWorldPosition } from "./route-layout";
 
 /** Longitude do Sol em cada parada: visão geral e as quatro estações. */
-const SUN_LONGITUDES = [50, 48, 46, 42, 38];
+const SUN_LONGITUDES = [44, 32, 28, 24, 20];
 /** Abaixo desta proporção de tela, a visão geral recua para a rota caber. */
 const OVERVIEW_ASPECT = 1.86;
 /** Altura extra no meio de cada voo, para a câmera passar por cima da rota. */

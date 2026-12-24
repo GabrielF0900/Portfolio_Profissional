@@ -4,6 +4,7 @@ import {
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
+  type IUniform,
   type WebGLRenderer,
 } from "three";
 import { additiveMaterialOptions } from "@/shared/three/additive-material-options";
@@ -23,7 +24,12 @@ const ANDROMEDA_COMPACT_SCALE = 0.72;
 export class DeepSky {
   readonly object = new Group();
 
-  constructor(renderer: WebGLRenderer, sky: SkyUniforms, isCompact: boolean) {
+  constructor(
+    renderer: WebGLRenderer,
+    sky: SkyUniforms,
+    time: IUniform<number>,
+    isCompact: boolean,
+  ) {
     const nebulae = new Mesh(
       new BoxGeometry(100, 100, 100),
       new ShaderMaterial({
@@ -44,7 +50,8 @@ export class DeepSky {
         ...additiveMaterialOptions,
         uniforms: {
           ...sky,
-          uAndromedaMap: { value: bakeAndromeda(renderer, isCompact ? 1024 : 2048) },
+          uTime: time,
+          uAndromedaMap: { value: bakeAndromeda(renderer, isCompact ? 1024 : 2560) },
         },
         vertexShader: skyLayerVertex,
         fragmentShader: andromedaFragment,

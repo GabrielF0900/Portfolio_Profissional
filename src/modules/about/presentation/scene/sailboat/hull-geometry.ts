@@ -5,13 +5,28 @@ import type { ColoredPart, Rgb } from "@/shared/three/merge-colored-geometries";
 import { createLimbGeometry, createRodGeometry, type Point3 } from "../solid/rod-geometry";
 
 const LENGTH_STEPS = 26;
-const GIRTH_STEPS = 10;
 const WOOD: Rgb = [0.36, 0.23, 0.13];
 const ROPE: Rgb = [0.16, 0.13, 0.11];
 const STRAW: Rgb = [0.88, 0.74, 0.44];
 const TROUSERS: Rgb = [0.82, 0.76, 0.62];
 export const SKIN: Rgb = [0.36, 0.21, 0.13];
 export const SHIRT: Rgb = [0.86, 0.42, 0.2];
+
+interface HullBand {
+  from: number;
+  to: number;
+  steps: number;
+  color: Rgb;
+}
+
+/** Tinta do casco, da borda à quilha: vermelho, creme, um filete e o azul do fundo. */
+const hullBands: readonly HullBand[] = [
+  { from: 0, to: 0.13, steps: 1, color: [0.8, 0.2, 0.11] },
+  { from: 0.13, to: 0.27, steps: 1, color: [0.94, 0.88, 0.74] },
+  { from: 0.27, to: 0.31, steps: 1, color: [0.95, 0.6, 0.16] },
+  { from: 0.31, to: 1, steps: 6, color: [0.1, 0.32, 0.52] },
+];
+
 /** Lugar de quem pesca, na popa. */
 export const FISHER_X = -1.22;
 
@@ -29,35 +44,36 @@ function getSection(progress: number) {
   };
 }
 
-function getHullPoint(progress: number, girth: number): Point3 {
+/** `depth` vai da borda (0) à quilha (1), e `side` diz de que lado do casco o ponto fica. */
+function getHullPoint(progress: number, depth: number, side: -1 | 1): Point3 {
   const { x, halfWidth, deck, keel } = getSection(progress);
-  const angle = girth * Math.PI - Math.PI / 2;
-  const bowCurve = progress > 0.8 ? (progress - 0.8) * 0.7 * (1 - Math.abs(Math.cos(angle))) : 0;
+  const inward = Math.pow(depth, 1 / 0.75);
+  const bowCurve = progress > 0.8 ? (progress - 0.8) * 0.7 * (1 - inward) : 0;
   return [
     x + bowCurve,
-    lerp(deck, keel, Math.pow(Math.cos(angle), 0.75)),
-    Math.sin(angle) * halfWidth,
+    lerp(deck, keel, depth),
+    side * Math.sqrt(1 - inward * inward) * halfWidth,
   ];
 }
 
-function createHull(): BufferGeometry {
+/** Uma faixa de tinta do casco. Cada uma é uma peça, para a divisa entre as cores ficar nítida. */
+function createHullBand({ from, to, steps }: HullBand): BufferGeometry {
   const positions: number[] = [];
-  for (let i = 0; i < LENGTH_STEPS; i++) {
-    for (let j = 0; j < GIRTH_STEPS; j++) {
-      const a = getHullPoint(i / LENGTH_STEPS, j / GIRTH_STEPS);
-      const b = getHullPoint((i + 1) / LENGTH_STEPS, j / GIRTH_STEPS);
-      const c = getHullPoint((i + 1) / LENGTH_STEPS, (j + 1) / GIRTH_STEPS);
-      const d = getHullPoint(i / LENGTH_STEPS, (j + 1) / GIRTH_STEPS);
-      positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (const side of [-1, 1] as const) {
+    for (let i = 0; i < LENGTH_STEPS; i++) {
+      for (let j = 0; j < steps; j++) {
+        const upper = lerp(from, to, j / steps);
+        const lower = lerp(from, to, (j + 1) / steps);
+        const a = getHullPoint(i / LENGTH_STEPS, upper, side);
+        const b = getHullPoint((i + 1) / LENGTH_STEPS, upper, side);
+        const c = getHullPoint((i + 1) / LENGTH_STEPS, lower, side);
+        const d = getHullPoint(i / LENGTH_STEPS, lower, side);
+        if (side < 0) positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+        else positions.push(...a, ...c, ...b, ...a, ...d, ...c);
+      }
     }
   }
   return createFacetedGeometry(positions);
-}
-
-/** Faixa vermelha na borda, casco claro e fundo azul. */
-function getHullColor(x: number, y: number): Rgb {
-  if (y > 0.36 + 0.24 * Math.pow(Math.abs(x) / 1.8, 2)) return [0.72, 0.2, 0.12];
-  return y > 0.2 ? [0.88, 0.83, 0.72] : [0.13, 0.24, 0.34];
 }
 
 function createDeck(): BufferGeometry {
@@ -128,7 +144,7 @@ function createFisher(): ColoredPart[] {
 /** Tudo o que é fixo no saveiro: casco, convés, mastro, cabos, cabine e quem pesca. */
 export function createHullParts(): ColoredPart[] {
   return [
-    { geometry: createHull(), color: getHullColor },
+    ...hullBands.map((band) => ({ geometry: createHullBand(band), color: band.color })),
     { geometry: createDeck(), color: [0.46, 0.31, 0.18] },
     ...createRigging(),
     ...createCabin(),

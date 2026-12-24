@@ -2,7 +2,7 @@ import type { NameOriginStep } from "@/modules/guide";
 import type { SectionId } from "../domain/journey-section";
 
 /** Seções que acontecem em volta do planeta, na ordem da viagem. */
-export const orbitalPhases = ["experience", "certifications"] as const;
+export const orbitalPhases = ["experience", "certifications", "projects"] as const;
 
 export type OrbitalPhase = (typeof orbitalPhases)[number];
 
@@ -57,6 +57,8 @@ export interface JourneyState {
   /** Parada da seção em visita, ou null fora das seções. */
   stopIndex: number | null;
   openDetail: OpenDetail | null;
+  /** Detalhe que a cena mostra por conta própria, ou null. */
+  displayedDetail: string | null;
   /** Seção aberta na versão em texto, ou null quando a viagem está em cena. */
   textVersionSection: SectionId | null;
   loadingError: string | null;
@@ -77,6 +79,7 @@ export const initialJourneyState: JourneyState = {
   moonPhaseIndex: 1,
   stopIndex: null,
   openDetail: null,
+  displayedDetail: null,
   textVersionSection: null,
   loadingError: null,
 };

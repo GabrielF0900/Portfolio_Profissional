@@ -12,6 +12,7 @@ import { Narrator, narrations, type CaptionState } from "@/modules/guide";
 import { Nimba } from "@/modules/guide/scene";
 import { OpeningScene } from "@/modules/opening/scene";
 import { DescentEffects, SpaceScene } from "@/modules/space/scene";
+import { loadProjectAtlas } from "@/modules/projects/scene";
 import { SoundEngine } from "@/shared/audio/SoundEngine";
 import { clamp, smootherStep } from "@/shared/math/interpolation";
 import type { Store } from "@/shared/state/create-store";
@@ -19,7 +20,7 @@ import type { FrameContext, Viewport } from "@/shared/three/frame-context";
 import { createNoiseTexture } from "@/shared/three/noise-texture";
 import { loadImage } from "@/shared/three/texture-loader";
 import { Timeline } from "@/shared/time/Timeline";
-import { JourneyDirector } from "../../application/JourneyDirector";
+import { JourneyDirector, type JourneyPlace } from "../../application/JourneyDirector";
 import {
   hasNimbaInCorner,
   isOrbitalPhase,
@@ -29,6 +30,7 @@ import {
 import { aboutTourData } from "../../infrastructure/about-tour-data";
 import { certificationsTourData } from "../../infrastructure/certifications-tour-data";
 import { experienceTourData } from "../../infrastructure/experience-tour-data";
+import { projectsTourData } from "../../infrastructure/projects-tour-data";
 import { SALVADOR } from "../../infrastructure/places-data";
 import { AdaptiveQuality } from "./AdaptiveQuality";
 import { DetailHotspots } from "./DetailHotspots";
@@ -59,9 +61,9 @@ const RESIZE_DELAY = 120;
 const SHADER_COMPILE_TIMEOUT = 12_000;
 /**
  * Fontes, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta, Salvador,
- * Experiência, Certificações e shaders.
+ * Experiência, Certificações, Projetos e shaders.
  */
-const LOADING_STEPS = 16;
+const LOADING_STEPS = 17;
 
 function readViewport(): Viewport {
   const { innerWidth: width, innerHeight: height } = window;
@@ -96,7 +98,8 @@ export class JourneyScene {
   private readonly sound = new SoundEngine();
   private readonly timeline = new Timeline();
   private readonly narrator: Narrator;
-  private readonly quality: AdaptiveQuality;
+  /** O espaço e o mar têm custos diferentes, então cada um guarda a própria resolução. */
+  private readonly qualities: Record<JourneyPlace, AdaptiveQuality>;
   private readonly loading: LoadingTracker;
   private readonly prefersReducedMotion: boolean;
   private readonly isCompact: boolean;
@@ -109,10 +112,11 @@ export class JourneyScene {
   private salvador: SalvadorScene | null = null;
   private readonly orbitalSections = new OrbitalSections();
   private readonly hotspots: DetailHotspots;
-  private focusedDetail: string | null = null;
+  private focus: { id: string | null; stopIndex: number | null } = { id: null, stopIndex: null };
   private descent: DescentEffects | null = null;
   private nimba: Nimba | null = null;
   private labels: SceneLabels | null = null;
+  private sizedPlace: JourneyPlace = "space";
   private resizeTimer = 0;
   private previousFrameTime = 0;
   private isDisposed = false;
@@ -124,10 +128,12 @@ export class JourneyScene {
     this.isCompact = Math.min(this.viewport.width, this.viewport.height) < COMPACT_SCREEN_SIZE;
     this.loading = new LoadingTracker(LOADING_STEPS, this.prefersReducedMotion ? 0.8 : 5.2);
     this.orbitCamera = new OrbitCamera(this.viewport, this.prefersReducedMotion);
-    this.quality = new AdaptiveQuality(
-      () => this.applySize(),
-      () => this.reduceDetail(),
-    );
+    const createQuality = () =>
+      new AdaptiveQuality(
+        () => this.applySize(),
+        () => this.reduceDetail(),
+      );
+    this.qualities = { space: createQuality(), salvador: createQuality() };
     this.hotspots = new DetailHotspots(options.hotspots);
     this.narrator = new Narrator(narrations, this.sound, this.timeline, options.captions);
     this.director = new JourneyDirector({
@@ -150,6 +156,8 @@ export class JourneyScene {
       experienceTour: experienceTourData,
       certifications: this.orbitalSections.createStage("certifications"),
       certificationsTour: certificationsTourData,
+      projects: this.orbitalSections.createStage("projects"),
+      projectsTour: projectsTourData,
       prefersReducedMotion: this.prefersReducedMotion,
     });
     this.disconnectPointer = connectPointerControls({
@@ -219,12 +227,13 @@ export class JourneyScene {
     this.disconnectPointer();
     this.disconnectGestures();
     this.sound.dispose();
+    this.space?.dispose();
     this.renderer.dispose();
   }
 
   /** Destaca na cena o objeto apontado pela pessoa. */
   focusDetail(id: string | null): void {
-    this.focusedDetail = id;
+    this.focus = { id, stopIndex: this.options.journey.getState().stopIndex };
   }
 
   playTap(): void {
@@ -252,6 +261,7 @@ export class JourneyScene {
     this.labels = new SceneLabels(this.options.labels, space);
     this.opening = opening;
     this.space = space;
+    this.applySize();
     return space;
   }
 
@@ -265,6 +275,7 @@ export class JourneyScene {
     const loaders = {
       experience: loadExperienceRoute,
       certifications: loadCertificationConstellation,
+      projects: loadProjectAtlas,
     };
     const scenes: Object3D[] = [];
     for (const phase of orbitalPhases) {
@@ -292,6 +303,7 @@ export class JourneyScene {
     const compilation = Promise.all([
       this.renderer.compileAsync(space.background, camera),
       this.renderer.compileAsync(space.foreground, camera),
+      ...space.heavyScenes.map((scene) => this.renderer.compileAsync(scene, camera)),
       this.renderer.compileAsync(this.overlay, camera),
     ]);
     await Promise.race([compilation, wait(SHADER_COMPILE_TIMEOUT)]);
@@ -311,6 +323,7 @@ export class JourneyScene {
 
     this.update(Math.min(LONGEST_SIMULATED_FRAME, frameSeconds));
     this.draw();
+    if (this.sizedPlace !== this.place) this.applySize();
     if (this.options.journey.getState().hasDeparted) this.quality.measure(frameSeconds);
   };
 
@@ -334,6 +347,7 @@ export class JourneyScene {
     else this.updateSpace(frame);
     this.updateOverlay(frame);
     this.hotspots.update(frame, this.orbitalSections.detailTargets);
+    this.options.journey.setState({ displayedDetail: this.orbitalSections.displayedDetail });
   }
 
   private updateOpening(frame: FrameContext): void {
@@ -444,6 +458,7 @@ export class JourneyScene {
     if (!space) return;
     const orbit = { scene: space.foreground, camera: this.orbitCamera.camera };
     const { scene, camera } = this.isInSalvador && salvador ? salvador : orbit;
+    if (!this.isInSalvador) space.prepareFrame(renderer, orbit.camera);
     renderer.clear();
     if (space.background.visible) renderer.render(space.background, camera);
     renderer.render(scene, camera);
@@ -452,18 +467,37 @@ export class JourneyScene {
     renderer.render(overlay, orbit.camera);
   }
 
+  /** O destaque vale só na parada em que foi feito. */
+  private get focusedDetail(): string | null {
+    const { id, stopIndex } = this.focus;
+    return stopIndex === this.options.journey.getState().stopIndex ? id : null;
+  }
+
   private get isInSalvador(): boolean {
-    return this.director.place === "salvador";
+    return this.place === "salvador";
+  }
+
+  private get place(): JourneyPlace {
+    return this.director.place;
+  }
+
+  private get quality(): AdaptiveQuality {
+    return this.qualities[this.place];
   }
 
   private get pixelScale(): number {
-    const scale = (this.viewport.height * this.quality.pixelRatio) / 900;
+    const scale = (this.viewport.height * this.quality.level.screenRatio) / 900;
     return Math.max(0.8, scale) * (this.isCompact ? 0.9 : 1);
   }
 
   private applySize(): void {
-    this.renderer.setPixelRatio(this.quality.pixelRatio);
-    this.renderer.setSize(this.viewport.width, this.viewport.height, false);
+    const { screenRatio, planetShare } = this.quality.level;
+    const { width, height } = this.viewport;
+    this.sizedPlace = this.place;
+    this.renderer.setPixelRatio(screenRatio);
+    this.renderer.setSize(width, height, false);
+    const { width: canvasWidth, height: canvasHeight } = this.options.canvas;
+    this.space?.setSize(canvasWidth, canvasHeight, planetShare);
   }
 
   private reduceDetail(): void {

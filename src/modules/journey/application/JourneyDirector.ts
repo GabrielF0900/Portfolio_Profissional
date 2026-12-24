@@ -2,6 +2,7 @@ import type { AboutStop } from "@/modules/about";
 import type { CertificationStop } from "@/modules/certifications";
 import type { ExperienceStop } from "@/modules/experience";
 import { narrations, type NarrationId, type Narrator, type NimbaShape } from "@/modules/guide";
+import type { ProjectStop } from "@/modules/projects";
 import type { Store } from "@/shared/state/create-store";
 import type { Timeline } from "@/shared/time/Timeline";
 import type { CameraPoseId } from "../domain/camera-pose";
@@ -37,6 +38,8 @@ export interface JourneyDirectorDependencies {
   experienceTour: SectionTour<ExperienceStop, NarrationId>;
   certifications: OrbitalStage<CertificationStop>;
   certificationsTour: SectionTour<CertificationStop, NarrationId>;
+  projects: OrbitalStage<ProjectStop>;
+  projectsTour: SectionTour<ProjectStop, NarrationId>;
   prefersReducedMotion: boolean;
 }
 
@@ -86,9 +89,14 @@ export class JourneyDirector {
         deps,
       ),
       certifications: new SectionVisit(
-        { tour: deps.certificationsTour, stage: deps.certifications },
+        {
+          tour: deps.certificationsTour,
+          stage: deps.certifications,
+          onComplete: () => this.startOrbitalSection("projects"),
+        },
         deps,
       ),
+      projects: new SectionVisit({ tour: deps.projectsTour, stage: deps.projects }, deps),
     };
   }
 

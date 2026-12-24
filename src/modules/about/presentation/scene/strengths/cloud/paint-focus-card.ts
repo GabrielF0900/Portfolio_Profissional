@@ -72,12 +72,12 @@ export function paintFocusCard(
 ): CanvasTexture {
   return paintTexture(WIDTH, HEIGHT, (context) => {
     context.fillStyle = createGradient(context, { x: 0, y: HEIGHT }, [
-      [0, "rgba(30,66,150,.90)"],
-      [1, "rgba(9,22,64,.90)"],
+      [0, "rgba(36,84,196,.94)"],
+      [1, "rgba(9,24,84,.95)"],
     ]);
     traceRoundedRectangle(context, [10, 10, WIDTH - 20, HEIGHT - 20], 38);
     context.fill();
-    context.lineWidth = 4;
+    context.lineWidth = 5;
     context.strokeStyle = "rgba(140,200,255,.85)";
     context.stroke();
 
@@ -90,10 +90,10 @@ export function paintFocusCard(
       return;
     }
     paintIcon(context, icon, { x: 96, y: 104, scale: 1.15 }, fontFamily);
-    context.font = `600 64px ${fontFamily}`;
+    context.font = `700 64px ${fontFamily}`;
     context.fillText(title, 166, 126);
-    context.fillStyle = "#d3e2fb";
-    context.font = `500 50px ${fontFamily}`;
+    context.fillStyle = "#f0f6ff";
+    context.font = `600 50px ${fontFamily}`;
     explanation.forEach((line, i) => context.fillText(line, 50, 240 + i * 66));
   });
 }

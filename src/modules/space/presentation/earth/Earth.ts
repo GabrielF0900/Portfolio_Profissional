@@ -8,6 +8,7 @@ import {
   Texture,
   type WebGLRenderer,
 } from "three";
+import { ReducedResolutionLayer } from "@/shared/three/reduced-resolution/ReducedResolutionLayer";
 import { loadWrappingTexture } from "@/shared/three/texture-loader";
 import type { SpaceUniforms } from "../space-uniforms";
 import atmosphereFragment from "./shaders/atmosphere.frag.glsl";
@@ -20,6 +21,8 @@ const ATMOSPHERE_RADIUS = 1.2;
 /** O planeta: dia, noite, nuvens, relevo, auroras e atmosfera. */
 export class Earth {
   readonly object = new Group();
+  /** O chão é a parte mais cara da viagem inteira, por isso tem a própria resolução. */
+  readonly surface: ReducedResolutionLayer;
   private readonly surfaceMaterial: ShaderMaterial;
 
   constructor(uniforms: SpaceUniforms, isCompact: boolean) {
@@ -36,13 +39,18 @@ export class Earth {
       fragmentShader: auroraChunk + earthFragment,
     });
 
-    const geometry = new SphereGeometry(1, isCompact ? 96 : 160, isCompact ? 64 : 110);
+    const geometry = new SphereGeometry(1, isCompact ? 128 : 256, isCompact ? 88 : 160);
     geometry.rotateY(-Math.PI / 2);
     const surface = new Mesh(geometry, this.surfaceMaterial);
-    surface.renderOrder = 1;
     surface.frustumCulled = false;
+    this.surface = new ReducedResolutionLayer({
+      content: surface,
+      silhouette: geometry,
+      isOpaque: true,
+      renderOrder: 1,
+    });
 
-    this.object.add(surface, this.createAtmosphere(uniforms));
+    this.object.add(this.surface.object, this.createAtmosphere(uniforms));
   }
 
   async loadTextures(

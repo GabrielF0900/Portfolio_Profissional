@@ -47,12 +47,12 @@ function createCaseParts(): ColoredPart[] {
     { geometry: placed(new CylinderGeometry(0.026, 0.026, 0.06, 12), 0, 0.265, 0), color: steel },
     {
       geometry: placed(new CylinderGeometry(0.045, 0.045, 0.03, 16), 0, 0.3, 0),
-      color: [1.4, 0.72, 0.32],
+      color: [1.9, 0.8, 0.3],
     },
     { geometry: placed(sideButton, 0.172, 0.2, 0), color: steel },
     {
       geometry: rotated(new CylinderGeometry(0.2, 0.2, 0.02, 56), Math.PI / 2),
-      color: [0.07, 0.13, 0.34],
+      color: [0.05, 0.14, 0.46],
     },
     ...Array.from({ length: 60 }, (_, index) => createTickMark(index)),
   ];

@@ -42,6 +42,11 @@ export class OrbitalSections {
     return this.ordered.map(({ cameraView }) => cameraView).filter(({ presence }) => presence > 0);
   }
 
+  /** Detalhe que uma das seções mostra por conta própria. */
+  get displayedDetail(): string | null {
+    return this.ordered.find(({ displayedDetail }) => displayedDetail)?.displayedDetail ?? null;
+  }
+
   get detailTargets(): readonly DetailTarget[] {
     return this.ordered.flatMap(({ detailTargets }) => detailTargets);
   }

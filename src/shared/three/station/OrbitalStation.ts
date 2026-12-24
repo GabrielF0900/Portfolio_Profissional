@@ -18,6 +18,9 @@ export interface DetailTarget {
   halfHeight: number;
 }
 
+type PartialOpacity<Options extends { opacity: unknown }> = Omit<Options, "opacity"> &
+  Partial<Pick<Options, "opacity">>;
+
 /** Conjunto de peças montado em um lugar da órbita, que aparece quando a câmera chega. */
 export abstract class OrbitalStation {
   readonly object = new Group();
@@ -54,8 +57,12 @@ export abstract class OrbitalStation {
     this.animate(frame);
   }
 
-  protected addLabel(options: Omit<StationLabelOptions, "opacity">): StationLabel {
-    const label = new StationLabel(this.context, { ...options, opacity: this.opacity });
+  /** Sem opacidade própria, a placa aparece junto com a estação. */
+  protected addLabel({
+    opacity = this.opacity,
+    ...options
+  }: PartialOpacity<StationLabelOptions>): StationLabel {
+    const label = new StationLabel(this.context, { ...options, opacity });
     this.labels.push(label);
     this.object.add(label.object);
     return label;

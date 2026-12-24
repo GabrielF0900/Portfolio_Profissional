@@ -1,15 +1,13 @@
 import { Vector3 } from "three";
-import { lerp } from "@/shared/math/interpolation";
 import {
   OrbitalSectionCamera,
   type CameraFrame,
-  type FlightRadii,
   type Framing,
 } from "@/shared/three/orbital-section/OrbitalSectionCamera";
 import { orbitNormal, STATION_SCALE, stationAxes } from "./constellation-layout";
 
 /** Longitude do Sol em cada parada: visão geral e os cinco satélites. */
-const SUN_LONGITUDES = [-52, -113, -98, -84, -80, -64];
+const SUN_LONGITUDES = [-52, -104, -84, -64, -68, -60];
 const MIDDLE_STATION = 2;
 /** Abaixo desta proporção de tela, a câmera recua para o satélite caber ao lado do texto. */
 const STATION_ASPECT = 1.72;
@@ -27,11 +25,6 @@ export class CertificationsCamera extends OrbitalSectionCamera {
   protected aim(target: Framing, stopIndex: number, frame: CameraFrame): void {
     if (stopIndex === 0) this.aimAtOrbit(target, frame);
     else this.aimAtStation(target, stopIndex, frame);
-  }
-
-  /** Escala logarítmica: perto do planeta, a câmera anda devagar. */
-  protected getFlightRadius({ start, end, progress }: FlightRadii): number {
-    return 1 + Math.exp(lerp(Math.log(start - 1), Math.log(end - 1), progress));
   }
 
   private aimAtOrbit(target: Framing, { viewport, pointer }: CameraFrame): void {

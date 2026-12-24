@@ -1,0 +1,22 @@
+/** O que cada projeto do índice faz, em poucas palavras, embaixo da miniatura. */
+export const projectCaptionsData: Readonly<Record<string, string>> = {
+  "resilient-audit-batch": "Confere um lote de transações",
+  "nebula-archive": "Envia mídia pesada para a nuvem",
+  "aws-nexus": "Infraestrutura criada por código",
+  "cloudfront-newedge": "Conteúdo perto de cada visitante",
+  "aws-serverless-order-orchestrator": "Cada pedido passa por etapas",
+  "aws-s3-auto-remediator": "Fecha o bucket exposto, sozinho",
+  "aws-proactive-monitoring": "Avisa quando a CPU passa de 80%",
+  "ec2-security-landing-page": "Página em um servidor protegido",
+  "conexao-backend-database": "Só a aplicação acessa o banco",
+  "aws-serverless-product-catalog": "Vitrine de produtos sem servidor",
+  "aws-resilient-order-process": "A fila guarda cada pedido",
+  "aws-high-availability-scaling": "Cresce e se recupera sozinho",
+  chatpro: "Conversa em tempo real",
+  tarefix: "Tarefas com prazo e prioridade",
+  loginfull: "Cadastro, login e papéis",
+  "nodeauth-api": "Libera o acesso por token",
+  focotcc: "O TCC em cinco etapas",
+  chamados: "Chamados por prioridade",
+  mindtrack: "Registro diário do humor",
+};

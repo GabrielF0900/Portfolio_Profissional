@@ -13,6 +13,7 @@ export interface SatelliteBody {
 }
 
 const BODY_Z = -0.26;
+const RIB_RADIUS = 0.33;
 
 /** Corpo quadrado, com cantoneiras, motor e quatro janelas acesas. */
 export function createBoxBody(): SatelliteBody {
@@ -23,15 +24,15 @@ export function createBoxBody(): SatelliteBody {
   return {
     roll: 0,
     goldFoil: [
-      { geometry: placed(new BoxGeometry(0.42, 0.46, 0.36), 0, 0, BODY_Z), color: satelliteColors.gold },
+      { geometry: placed(new BoxGeometry(0.6, 0.52, 0.36), 0, 0, BODY_Z), color: satelliteColors.gold },
     ],
     metal: [
       ...corners.map(({ x, y }) => ({
-        geometry: placed(new BoxGeometry(0.018, 0.018, 0.38), x * 0.215, y * 0.235, BODY_Z),
+        geometry: placed(new BoxGeometry(0.018, 0.018, 0.38), x * 0.305, y * 0.265, BODY_Z),
         color: steel,
       })),
       ...corners.map(({ x, y }) => ({
-        geometry: placed(new BoxGeometry(0.05, 0.05, 0.02), x * 0.13, y * 0.24, -0.18),
+        geometry: placed(new BoxGeometry(0.05, 0.05, 0.02), x * 0.2, y * 0.27, -0.18),
         color: windowLight,
       })),
       { geometry: placed(engine, 0, 0, -0.49), color: darkSteel },
@@ -50,8 +51,8 @@ export function createCylinderBody(): SatelliteBody {
     return {
       geometry: placed(
         new BoxGeometry(0.022, 0.022, 0.3),
-        Math.cos(angle) * 0.25,
-        Math.sin(angle) * 0.25,
+        Math.cos(angle) * RIB_RADIUS,
+        Math.sin(angle) * RIB_RADIUS,
         BODY_Z,
       ),
       color: index % 3 === 0 ? cyanLight : satelliteColors.white,
@@ -61,10 +62,10 @@ export function createCylinderBody(): SatelliteBody {
 
   return {
     roll: 0.12,
-    goldFoil: [{ geometry: createDisc(0.24, 0.34, BODY_Z), color: satelliteColors.gold }],
+    goldFoil: [{ geometry: createDisc(RIB_RADIUS - 0.01, 0.34, BODY_Z), color: satelliteColors.gold }],
     metal: [
-      { geometry: createDisc(0.255, 0.05, -0.12), color: steel },
-      { geometry: createDisc(0.255, 0.05, -0.42), color: steel },
+      { geometry: createDisc(RIB_RADIUS + 0.005, 0.05, -0.12), color: steel },
+      { geometry: createDisc(RIB_RADIUS + 0.005, 0.05, -0.42), color: steel },
       ...ribs,
       ...createAntennaParts(-0.04, 0.34, BODY_Z),
       { geometry: placed(whip, 0.2, 0.34, BODY_Z), color: steel },

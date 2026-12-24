@@ -16,6 +16,12 @@ import {
 } from "@/modules/experience";
 import { Captions, NameOrigin, TourChoice, type CaptionPlacement } from "@/modules/guide";
 import { LoadingScreen, WelcomePanel } from "@/modules/opening";
+import {
+  projectDetails,
+  ProjectDetailSheets,
+  projectStops,
+  ProjectStopPanels,
+} from "@/modules/projects";
 import { useLastValue } from "@/shared/state/use-last-value";
 import { useStore } from "@/shared/state/use-store";
 import { InertArea } from "@/shared/ui/InertArea";
@@ -25,6 +31,7 @@ import type { SectionTour } from "../domain/section-tour";
 import { aboutTourData } from "../infrastructure/about-tour-data";
 import { certificationsTourData } from "../infrastructure/certifications-tour-data";
 import { experienceTourData } from "../infrastructure/experience-tour-data";
+import { projectsTourData } from "../infrastructure/projects-tour-data";
 import { DetailHotspotLayer } from "./DetailHotspotLayer";
 import { ExplorePanel } from "./ExplorePanel";
 import { JourneyHeader } from "./JourneyHeader";
@@ -42,8 +49,9 @@ const tours: Partial<Record<JourneyPhase, SectionTour>> = {
   about: aboutTourData,
   experience: experienceTourData,
   certifications: certificationsTourData,
+  projects: projectsTourData,
 };
-const sceneDetails = [...experienceDetails, ...certificationDetails];
+const sceneDetails = [...experienceDetails, ...certificationDetails, ...projectDetails];
 
 function getCaptionPlacement(phase: JourneyPhase, isDetailOpen: boolean): CaptionPlacement {
   if (isDetailOpen) return "detail";
@@ -97,13 +105,15 @@ export function Journey({ children }: { children: ReactNode }) {
     if (section.id === "inicio") director?.restart();
     else if (section.id === "experiencia") director?.startOrbitalSection("experience");
     else if (section.id === "certificacoes") director?.startOrbitalSection("certifications");
+    else if (section.id === "projetos") director?.startOrbitalSection("projects");
     else startTour();
   };
   const openDetailFrom = (id: string, { currentTarget }: MouseEvent<HTMLElement>) =>
     sceneRef.current?.director.openDetail({ id, origin: getCenterOnScreen(currentTarget) });
 
-  const detailControls = {
-    openDetailId: openDetail?.id ?? null,
+  /** O mesmo projeto pode aparecer em duas seções: só a que está em cena abre o painel. */
+  const getDetailControls = (ownerPhase: JourneyPhase) => ({
+    openDetailId: phase === ownerPhase ? (openDetail?.id ?? null) : null,
     origin: detailOrigin,
     onOpen: (id: string) => sceneRef.current?.director.openDetail({ id, origin: detailOrigin }),
     onClose: () => sceneRef.current?.director.closeDetail(),
@@ -111,7 +121,7 @@ export function Journey({ children }: { children: ReactNode }) {
       state.isNimbaEnabled && canRepeat
         ? () => sceneRef.current?.director.repeatNarration()
         : undefined,
-  };
+  });
 
   useEffect(() => {
     const handleKeyDown = ({ key }: KeyboardEvent) => {
@@ -223,7 +233,14 @@ export function Journey({ children }: { children: ReactNode }) {
             onFocusDetail={(id) => sceneRef.current?.focusDetail(id)}
             onOpenDetail={openDetailFrom}
             onReturnToPlanet={explore}
-            onReadNextSection={() => openTextVersion("projetos")}
+          />
+          <ProjectStopPanels
+            visibleStop={getVisibleStop("projects", projectStops)}
+            displayedProject={state.displayedDetail}
+            onFocusDetail={(id) => sceneRef.current?.focusDetail(id)}
+            onOpenDetail={openDetailFrom}
+            onReturnToPlanet={explore}
+            onReadNextSection={() => openTextVersion("tecnologias")}
           />
           <SectionNavigation
             tour={tour}
@@ -237,8 +254,9 @@ export function Journey({ children }: { children: ReactNode }) {
             onOpenTextVersion={openTextVersion}
           />
         </InertArea>
-        <ExperienceDetailSheets {...detailControls} />
-        <CertificationDetailSheet {...detailControls} />
+        <ExperienceDetailSheets {...getDetailControls("experience")} />
+        <CertificationDetailSheet {...getDetailControls("certifications")} />
+        <ProjectDetailSheets {...getDetailControls("projects")} />
         <Captions
           captions={captions}
           placement={getCaptionPlacement(phase, openDetail !== null)}

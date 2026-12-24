@@ -3,7 +3,7 @@ import { clamp } from "@/shared/math/interpolation";
 import { createLightDust } from "@/shared/three/station/light-dust";
 import { createLightPlane } from "@/shared/three/station/light-plane";
 import { createMetalMesh, type SolidMesh } from "@/shared/three/station/metal";
-import { placed } from "@/shared/three/station/part-geometry";
+import { placed, rotated } from "@/shared/three/station/part-geometry";
 import { stationColors } from "@/shared/three/station/station-colors";
 import type { StationContext } from "@/shared/three/station/station-context";
 import { satelliteColors } from "../satellite/satellite-colors";
@@ -13,6 +13,8 @@ import weldingSparks from "./shaders/welding-sparks.chunk.glsl";
 const SEGMENT_LENGTH = 0.36;
 const LONGEST_REACH = 0.7;
 const BASE_Y = -0.38;
+/** Faixas laranja de sinalização, em fração do comprimento de cada segmento. */
+const BAND_HEIGHTS = [0.2, 0.8] as const;
 
 /** Braço robótico de duas juntas que solda a linha de montagem de um selo. */
 export class WeldingArm {
@@ -67,8 +69,33 @@ export class WeldingArm {
     const tube = new CylinderGeometry(radius, radius * 1.3, SEGMENT_LENGTH, 10);
     return createMetalMesh(
       [
-        { geometry: placed(tube, 0, SEGMENT_LENGTH / 2, 0), color: satelliteColors.orange },
-        { geometry: new SphereGeometry(radius * 1.9, 14, 10), color: stationColors.steel },
+        { geometry: placed(tube, 0, SEGMENT_LENGTH / 2, 0), color: satelliteColors.white },
+        ...BAND_HEIGHTS.map((height) => ({
+          geometry: placed(
+            new CylinderGeometry(radius * 1.42, radius * 1.42, 0.034, 14),
+            0,
+            SEGMENT_LENGTH * height,
+            0,
+          ),
+          color: satelliteColors.orange,
+        })),
+        {
+          geometry: placed(
+            new CylinderGeometry(radius * 0.34, radius * 0.34, SEGMENT_LENGTH * 0.62, 6),
+            0,
+            SEGMENT_LENGTH / 2,
+            radius * 1.25,
+          ),
+          color: stationColors.cyanLight,
+        },
+        { geometry: new SphereGeometry(radius * 1.9, 18, 12), color: stationColors.steel },
+        {
+          geometry: rotated(
+            new CylinderGeometry(radius * 1.05, radius * 1.05, radius * 4.2, 16),
+            Math.PI / 2,
+          ),
+          color: satelliteColors.amberLight,
+        },
       ],
       metal,
     );

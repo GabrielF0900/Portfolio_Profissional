@@ -68,7 +68,7 @@ export class ExperienceRoute extends OrbitalSection<ExperienceStop> {
       star.update(deltaSeconds, {
         brightness: this.getStarBrightness(index),
         showsName: this.stopIndex === 0,
-        nameScale: viewport.isNarrow ? 1.8 : 1.55,
+        nameScale: viewport.isNarrow ? 1.6 : 1.55,
       }),
     );
   }

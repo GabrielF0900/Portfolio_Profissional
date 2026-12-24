@@ -1,4 +1,4 @@
-import { Scene, type Matrix3, type Texture, type WebGLRenderer } from "three";
+import { Scene, type Camera, type Matrix3, type Texture, type WebGLRenderer } from "three";
 import { easeFactor, lerp, smootherStep } from "@/shared/math/interpolation";
 import type { FrameContext } from "@/shared/three/frame-context";
 import { toGlobePosition, type GeographicPoint } from "@/shared/three/geographic-coordinates";
@@ -103,7 +103,7 @@ export class SpaceScene {
 
   /** Nebulosas, Andrômeda e Lua. */
   async loadSky(renderer: WebGLRenderer, isCompact: boolean): Promise<void> {
-    this.background.add(new DeepSky(renderer, this.sky, isCompact).object);
+    this.background.add(new DeepSky(renderer, this.sky, this.uniforms.uTime, isCompact).object);
     this.moon = new Moon(
       this.uniforms,
       await loadWrappingTexture(renderer, "/textures/moon/surface.webp"),
@@ -113,6 +113,31 @@ export class SpaceScene {
 
   loadPlanet(renderer: WebGLRenderer, onTextureReady: () => Promise<void>): Promise<void> {
     return this.earth.loadTextures(renderer, onTextureReady);
+  }
+
+  /** Cenas à parte, com os shaders mais pesados, para compilar junto com as outras. */
+  get heavyScenes(): readonly Scene[] {
+    return this.heavyLayers.map(({ scene }) => scene);
+  }
+
+  /** `share` é a resolução do planeta em relação à da tela. */
+  setSize(screenWidth: number, screenHeight: number, share: number): void {
+    this.heavyLayers.forEach((layer) => layer.setSize(screenWidth, screenHeight, share));
+  }
+
+  /** Desenha o planeta fora da tela, antes do resto do quadro. */
+  prepareFrame(renderer: WebGLRenderer, camera: Camera): void {
+    if (this.earth.object.visible) {
+      this.heavyLayers.forEach((layer) => layer.render(renderer, camera));
+    }
+  }
+
+  dispose(): void {
+    this.heavyLayers.forEach((layer) => layer.dispose());
+  }
+
+  private get heavyLayers() {
+    return [this.earth.surface, this.lowClouds.layer];
   }
 
   reduceDetail(): void {

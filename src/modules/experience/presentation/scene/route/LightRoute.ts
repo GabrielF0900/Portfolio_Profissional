@@ -154,7 +154,7 @@ export class LightRoute {
   private createStrands(): LineSegments {
     const { isCompact } = this.context;
     const strands = new LineSegments(
-      createStrandsGeometry(isCompact ? 3 : 6, isCompact ? 300 : CURVE_SAMPLES),
+      createStrandsGeometry(isCompact ? 4 : 9, isCompact ? 300 : CURVE_SAMPLES),
       new ShaderMaterial({
         ...additiveMaterialOptions,
         uniforms: this.uniforms,
@@ -169,7 +169,7 @@ export class LightRoute {
 
   /** Dados que viajam pela rota. */
   private createDataPackets(): Points {
-    const count = this.context.isCompact ? 260 : 760;
+    const count = this.context.isCompact ? 320 : 1000;
     const seeds = Array.from({ length: count * 3 }, () => Math.random());
     const packets = new Points(
       createGeometry({ position: [seeds, 3] }),

@@ -1,4 +1,5 @@
 import { Group, MathUtils, Mesh, ShaderMaterial, SphereGeometry } from "three";
+import { ReducedResolutionLayer } from "@/shared/three/reduced-resolution/ReducedResolutionLayer";
 import type { SpaceUniforms } from "../space-uniforms";
 import worldPositionVertex from "../earth/shaders/world-position.vert.glsl";
 import lowCloudsFragment from "./shaders/low-clouds.frag.glsl";
@@ -8,6 +9,7 @@ const HALF_PATCH = 44;
 const INITIAL_LONGITUDE = -48;
 const CENTER_LATITUDE = 2;
 
+/** De baixo para cima. */
 const layers = [
   { radius: 1.0032, patternScale: 0.4, seed: 0 },
   { radius: 1.0088, patternScale: 0.23, seed: 0.47 },
@@ -15,20 +17,37 @@ const layers = [
 
 /** Nuvens soltas acima do chão: dão profundidade quando a câmera chega perto. */
 export class LowClouds {
-  readonly object = new Group();
+  readonly layer: ReducedResolutionLayer;
+  private readonly content = new Group();
 
   constructor(private readonly uniforms: SpaceUniforms) {
-    this.object.add(...layers.map((layer) => this.createLayer(layer)));
+    const meshes = layers.map((layer, index) => this.createLayer(layer, index));
+    this.content.add(...meshes);
+    this.layer = new ReducedResolutionLayer({
+      content: this.content,
+      silhouette: meshes[meshes.length - 1].geometry,
+      isOpaque: false,
+      renderOrder: 2,
+    });
+  }
+
+  get object() {
+    return this.layer.object;
   }
 
   /** O trecho só muda de lugar enquanto está invisível. */
   update(centerLongitude: number): void {
     this.object.visible = this.uniforms.uProximity.value > 0.01;
     if (this.object.visible) return;
-    this.object.rotation.y = MathUtils.degToRad(centerLongitude - INITIAL_LONGITUDE);
+    const rotation = MathUtils.degToRad(centerLongitude - INITIAL_LONGITUDE);
+    this.object.rotation.y = rotation;
+    this.content.rotation.y = rotation;
   }
 
-  private createLayer({ radius, patternScale, seed }: (typeof layers)[number]): Mesh {
+  private createLayer(
+    { radius, patternScale, seed }: (typeof layers)[number],
+    renderOrder: number,
+  ): Mesh {
     const geometry = new SphereGeometry(
       radius,
       64,
@@ -53,7 +72,7 @@ export class LowClouds {
       }),
     );
     layer.frustumCulled = false;
-    layer.renderOrder = 2;
+    layer.renderOrder = renderOrder;
     return layer;
   }
 }

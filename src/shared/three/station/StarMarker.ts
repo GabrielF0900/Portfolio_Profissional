@@ -1,6 +1,6 @@
 import { Group, Mesh, PlaneGeometry, ShaderMaterial, type Vector3 } from "three";
 import { additiveMaterialOptions } from "../additive-material-options";
-import { paintTexture } from "../canvas-texture";
+import { paintTexture, traceRoundedRectangle } from "../canvas-texture";
 import panelFragment from "./shaders/panel.frag.glsl";
 import starFragment from "./shaders/star.frag.glsl";
 import starNameVertex from "./shaders/star-name.vert.glsl";
@@ -13,14 +13,18 @@ const FADE_SPEED = 2.2;
 function paintName(name: string, fontFamily: string) {
   const [width, height] = NAME_TEXTURE_SIZE;
   return paintTexture(width, height, (canvas) => {
-    canvas.font = `600 58px ${fontFamily}`;
-    canvas.fillStyle = "#fff";
+    canvas.font = `700 56px ${fontFamily}`;
     canvas.textAlign = "center";
-    canvas.shadowColor = "#000812";
-    canvas.shadowBlur = 16;
-    /* duas passadas deixam a sombra mais firme */
-    canvas.fillText(name, width / 2, 76);
-    canvas.fillText(name, width / 2, 76);
+    /* a placa mantém o nome legível na frente de nuvens e desertos */
+    const plateWidth = canvas.measureText(name).width + 64;
+    traceRoundedRectangle(canvas, [(width - plateWidth) / 2, 8, plateWidth, 94], 47);
+    canvas.fillStyle = "rgba(6,16,54,.82)";
+    canvas.fill();
+    canvas.lineWidth = 4;
+    canvas.strokeStyle = "rgba(140,210,255,.75)";
+    canvas.stroke();
+    canvas.fillStyle = "#fff";
+    canvas.fillText(name, width / 2, 75);
   });
 }
 
@@ -31,6 +35,8 @@ export interface StarMarkerOptions {
   position: Vector3;
   /** Tamanho em relação à estrela comum. */
   size?: number;
+  /** O nome fica embaixo da estrela, na frente do planeta. */
+  hasNameOverPlanet?: boolean;
 }
 
 export interface StarMarkerView {
@@ -51,7 +57,10 @@ export class StarMarker {
   private readonly nameOffset = { value: DEFAULT_NAME_OFFSET };
   private readonly name: Mesh;
 
-  constructor(context: StationContext, { name, index, position, size = 1 }: StarMarkerOptions) {
+  constructor(
+    context: StationContext,
+    { name, index, position, size = 1, hasNameOverPlanet = false }: StarMarkerOptions,
+  ) {
     const star = new Mesh(
       new PlaneGeometry(1, 1),
       new ShaderMaterial({
@@ -79,6 +88,7 @@ export class StarMarker {
         },
         transparent: true,
         depthWrite: false,
+        depthTest: !hasNameOverPlanet,
         vertexShader: starNameVertex,
         fragmentShader: panelFragment,
       }),

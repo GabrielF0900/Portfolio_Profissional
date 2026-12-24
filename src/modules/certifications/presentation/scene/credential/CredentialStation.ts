@@ -119,8 +119,8 @@ export class CredentialStation extends OrbitalStation {
     const sway = prefersReducedMotion ? 0 : 1;
     this.wings.forEach((wing) => wing.unfold(prefersReducedMotion ? 1 : this.opacity.value));
     this.satellite.rotation.set(
-      Math.sin(time * 0.43) * 0.07 * sway,
-      Math.sin(time * 0.31) * 0.2 * sway,
+      (0.05 + Math.sin(time * 0.43) * 0.1) * sway,
+      Math.sin(time * 0.31) * 0.36 * sway,
       this.roll + Math.sin(time * 0.27) * 0.05 * sway,
     );
     this.satellite.position.y = SATELLITE_Y + Math.sin(time * 0.55) * 0.014 * sway;

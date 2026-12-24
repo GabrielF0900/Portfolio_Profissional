@@ -1,4 +1,5 @@
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
+import { useScrollContainment } from "@/shared/ui/use-scroll-containment";
 import type { Certification } from "../domain/certification";
 
 interface CertificateListProps {
@@ -15,19 +16,7 @@ export function CertificateList(props: CertificateListProps) {
   const { certificates, onFocusDetail, onOpenDetail } = props;
   const list = useRef<HTMLUListElement>(null);
 
-  /* rolar ou deslizar dentro da lista não muda de parada */
-  useEffect(() => {
-    const element = list.current;
-    if (!element) return;
-    const keepInsideList = (event: Event) => {
-      if (element.scrollHeight > element.clientHeight + 4) event.stopPropagation();
-    };
-    const listeners = new AbortController();
-    const options = { signal: listeners.signal, passive: true };
-    element.addEventListener("wheel", keepInsideList, options);
-    element.addEventListener("pointerdown", keepInsideList, options);
-    return () => listeners.abort();
-  }, []);
+  useScrollContainment(list);
 
   return (
     <ul

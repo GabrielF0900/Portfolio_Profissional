@@ -73,19 +73,23 @@ export class StationLabel {
       const maximumWidth = width - SIDE_MARGIN;
       const titleText = fitText(canvas, title, { weight: 700, size: titleSize, family }, maximumWidth);
       const detailText =
-        detail && fitText(canvas, detail, { weight: 600, size: DETAIL_SIZE, family }, maximumWidth);
+        detail && fitText(canvas, detail, { weight: 700, size: DETAIL_SIZE, family }, maximumWidth);
       const textWidth = Math.max(titleText.width, detailText ? detailText.width : 0);
       const plateWidth = Math.min(width - 8, textWidth + TEXT_PADDING);
       const plateHeight = detail ? 236 : 170;
 
       canvas.fillStyle = createGradient(canvas, { x: 0, y: plateHeight }, [
-        [0, "rgba(12,28,78,.90)"],
-        [1, "rgba(4,11,38,.92)"],
+        [0, "rgba(22,52,138,.95)"],
+        [1, "rgba(5,14,50,.96)"],
       ]);
       traceRoundedRectangle(canvas, [(width - plateWidth) / 2, 5, plateWidth, plateHeight], 38);
       canvas.fill();
-      canvas.lineWidth = 4;
-      canvas.strokeStyle = "rgba(150,208,255,.62)";
+      canvas.lineWidth = 6;
+      canvas.strokeStyle = createGradient(canvas, { x: width, y: 0 }, [
+        [0.15, "#6fd2ff"],
+        [0.5, "#d6efff"],
+        [0.85, "#9f8dff"],
+      ]);
       canvas.stroke();
 
       canvas.textAlign = "center";
@@ -93,7 +97,7 @@ export class StationLabel {
       canvas.font = titleText.font;
       canvas.fillText(title, width / 2, detail ? 100 : 85 + titleSize * 0.36);
       if (!detail || !detailText) return;
-      canvas.fillStyle = "#ffd0a2";
+      canvas.fillStyle = "#ffc182";
       canvas.font = detailText.font;
       canvas.fillText(detail, width / 2, 188);
     });

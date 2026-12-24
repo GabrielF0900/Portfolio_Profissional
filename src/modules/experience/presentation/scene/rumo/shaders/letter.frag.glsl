@@ -2,7 +2,7 @@ varying vec2 vUv;
 uniform sampler2D uLetterMap;
 uniform float uTime, uOpacity, uHighlight;
 void main() {
-  vec3 c = texture2D(uLetterMap, vUv).rgb;
+  vec3 c = texture2D(uLetterMap, vUv, -0.9).rgb;
   if (!gl_FrontFacing) c = vec3(0.86, 0.88, 0.93);
   c *= mix(
     vec3(0.8, 0.84, 0.95),

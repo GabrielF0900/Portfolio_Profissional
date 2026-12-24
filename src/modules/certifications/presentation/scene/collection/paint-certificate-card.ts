@@ -27,8 +27,10 @@ const defaultColors: IssuerColors = { stripe: "#3f7bff", border: "#96d0ff" };
 
 const WIDTH = 420;
 const HEIGHT = 210;
-const TITLE_SIZE = 74;
-const LONGEST_TITLE = 340;
+/** Pontos da textura para cada unidade do desenho, para o cartão ficar nítido de perto. */
+const TEXTURE_SCALE = 2;
+const TITLE_SIZE = 80;
+const LONGEST_TITLE = 346;
 
 /** Cartão de um certificado, com a faixa na cor de quem o emitiu. */
 export function paintCertificateCard(
@@ -36,11 +38,12 @@ export function paintCertificateCard(
   fontFamily: string,
 ): CanvasTexture {
   const { stripe, border } = issuerColors[issuer] ?? defaultColors;
-  return paintTexture(WIDTH, HEIGHT, (canvas) => {
+  return paintTexture(WIDTH * TEXTURE_SCALE, HEIGHT * TEXTURE_SCALE, (canvas) => {
+    canvas.scale(TEXTURE_SCALE, TEXTURE_SCALE);
     const outline = [6, 6, WIDTH - 12, HEIGHT - 12] as const;
     canvas.fillStyle = createGradient(canvas, { x: WIDTH, y: HEIGHT }, [
-      [0, "rgba(22,48,128,.96)"],
-      [1, "rgba(7,18,60,.97)"],
+      [0, "rgba(34,74,182,.97)"],
+      [1, "rgba(8,20,74,.98)"],
     ]);
     traceRoundedRectangle(canvas, outline, 30);
     canvas.fill();
@@ -48,9 +51,9 @@ export function paintCertificateCard(
     canvas.save();
     canvas.clip();
     canvas.fillStyle = stripe;
-    canvas.fillRect(0, 0, 22, HEIGHT);
+    canvas.fillRect(0, 0, 26, HEIGHT);
     canvas.restore();
-    canvas.lineWidth = 5;
+    canvas.lineWidth = 6;
     canvas.strokeStyle = border;
     canvas.stroke();
 
@@ -59,8 +62,8 @@ export function paintCertificateCard(
     const scale = Math.min(1, LONGEST_TITLE / canvas.measureText(title).width);
     canvas.font = `700 ${TITLE_SIZE * scale}px ${fontFamily}`;
     canvas.fillText(title, 46, 104);
-    canvas.fillStyle = "#dbe8ff";
-    canvas.font = `600 44px ${fontFamily}`;
-    canvas.fillText(issuer, 46, 164);
+    canvas.fillStyle = border;
+    canvas.font = `700 50px ${fontFamily}`;
+    canvas.fillText(issuer, 46, 168);
   });
 }

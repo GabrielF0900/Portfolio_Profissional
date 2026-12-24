@@ -111,4 +111,32 @@ export const narrationsData: Readonly<Record<NarrationId, Narration>> = {
     "other-certificates",
     "Além dessas, são mais catorze certificados, de Java a Docker e Linux. Todos estão nesta lista.",
   ),
+  "projects-on-the-planet": createNarration(
+    "projects-on-the-planet",
+    "Cinco pontos se acendem no planeta. Cada um guarda um projeto de Gabriel, com a arquitetura em funcionamento.",
+  ),
+  "order-pipeline": createNarration(
+    "order-pipeline",
+    "O primeiro é um pipeline de pedidos na AWS. Os pedidos chegam por uma API ou por arquivos, passam pela mesma validação e viram eventos, que seguem até o banco de dados.",
+  ),
+  "kubernetes-lab": createNarration(
+    "kubernetes-lab",
+    "Este é um laboratório de Kubernetes. São três cópias da mesma aplicação. Quando uma cai, o Kubernetes cria outra no lugar, sem ninguém precisar intervir.",
+  ),
+  "spring-cloud-microservices": createNarration(
+    "spring-cloud-microservices",
+    "Aqui, uma lista de tarefas foi dividida em microsserviços, com Java e Spring Cloud. Eles recebem a configuração de um só lugar, se encontram pelo nome e trocam avisos entre si.",
+  ),
+  "safewallet-core": createNarration(
+    "safewallet-core",
+    "A SafeWallet é uma carteira digital educacional, com backend em Java. Na AWS, o site é público, mas a aplicação e o banco de dados ficam em redes privadas.",
+  ),
+  "cityshield": createNarration(
+    "cityshield",
+    "O CityShield é uma proposta de segurança para cidades, feita em equipe no trabalho final do AWS re/Start. Ele analisa câmeras e rede ao mesmo tempo, e responde de forma automática.",
+  ),
+  "other-projects": createNarration(
+    "other-projects",
+    "Os outros projetos estão neste índice, de nuvem, backend e full stack. Basta escolher um para ver os detalhes.",
+  ),
 };

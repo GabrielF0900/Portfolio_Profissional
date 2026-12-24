@@ -30,10 +30,11 @@ function traceCheckMark(
 
 /** Folha de código. Depois do build, ela ganha o selo de aprovada. */
 export function paintCodeSheet(isApproved: boolean): CanvasTexture {
-  return paintTexture(320, 240, (canvas) => {
+  return paintTexture(640, 480, (canvas) => {
+    canvas.scale(2, 2);
     canvas.fillStyle = createGradient(canvas, { x: 0, y: 240 }, [
-      [0, "rgba(30,64,150,.98)"],
-      [1, "rgba(10,24,70,.98)"],
+      [0, "rgba(44,96,216,.98)"],
+      [1, "rgba(12,30,96,.98)"],
     ]);
     traceRoundedRectangle(canvas, [6, 6, 308, 228], 24);
     canvas.fill();

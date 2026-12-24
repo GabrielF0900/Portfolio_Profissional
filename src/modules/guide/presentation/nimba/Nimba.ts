@@ -3,9 +3,12 @@ import { clamp, easeFactor, lerp, smootherStep } from "@/shared/math/interpolati
 import type { FrameContext, Viewport } from "@/shared/three/frame-context";
 import type { NimbaShape } from "../../domain/nimba-shape";
 import { NimbaGlow } from "./NimbaGlow";
+import { NimbaOrb } from "./NimbaOrb";
 import { NimbaSpiral } from "./NimbaSpiral";
 
 const DISTANCE = 5;
+/** Lado do desenho da bola em relação ao raio da espiral. */
+const ORB_SIZE = 1.9;
 
 export interface NimbaView {
   isPresent: boolean;
@@ -35,7 +38,7 @@ function getPlacements({ isNarrow, aspect }: Viewport): {
     ? {
         spotlight: { x: 0, y: 0.36, radius: Math.min(0.5, aspect * 0.92) * 0.86 },
         corner: { x: 0.62, y: -0.5, radius: 0.17 },
-        dock: { x: 0.76, y: 0.7, radius: 0.115 },
+        dock: { x: 0.8, y: 0.765, radius: 0.085 },
       }
     : {
         spotlight: { x: 0.42, y: 0.14, radius: 0.56 },
@@ -61,6 +64,7 @@ export class Nimba {
   readonly object = new Group();
   private readonly spiral: NimbaSpiral;
   private readonly glow = new NimbaGlow();
+  private readonly orb: NimbaOrb;
   private growth = 0;
   private voice = 0;
   private cornerProgress = 0;
@@ -70,7 +74,8 @@ export class Nimba {
 
   constructor(time: IUniform<number>, isCompact: boolean) {
     this.spiral = new NimbaSpiral(time, isCompact);
-    this.object.add(this.spiral.object, this.glow.object);
+    this.orb = new NimbaOrb(time);
+    this.object.add(this.orb.object, this.spiral.object, this.glow.object);
   }
 
   reduceDetail(): void {
@@ -128,7 +133,7 @@ export class Nimba {
     uniforms.uRadius.value = radius;
     uniforms.uGrowth.value = this.growth;
     uniforms.uVoice.value = this.voice;
-    uniforms.uOpacity.value = lerp(1, 0.62, progress) * (1 - 0.62 * this.dimming);
+    uniforms.uOpacity.value = lerp(1, viewport.isNarrow ? 0.26 : 0.4, progress) * (1 - 0.45 * this.dimming);
     uniforms.uPixelScale.value = pixelScale;
 
     this.glow.uniforms.uCenter.value.copy(uniforms.uCenter.value);
@@ -136,7 +141,17 @@ export class Nimba {
     this.glow.uniforms.uOpacity.value =
       this.growth *
       (0.5 + this.voice * 0.75) *
-      lerp(1, 0.8, progress) *
+      lerp(1, 0.45, progress) *
       (1 - 0.6 * this.dimming);
+
+    /* a bola só existe no canto, e se desfaz quando a Nimba vira nuvem ou halo */
+    const { uCloudMorph, uHaloMorph } = uniforms;
+    const orb = this.orb.uniforms;
+    orb.uCenter.value.copy(uniforms.uCenter.value);
+    orb.uSize.value = radius * ORB_SIZE * (1 + this.voice * 0.06) * lerp(0.6, 1, progress);
+    orb.uVoice.value = this.voice;
+    orb.uOpacity.value =
+      this.growth * progress * (1 - Math.max(uCloudMorph.value, uHaloMorph.value));
+    this.orb.object.visible = orb.uOpacity.value > 0.01;
   }
 }

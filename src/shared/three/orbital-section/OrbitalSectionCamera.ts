@@ -66,7 +66,10 @@ export abstract class OrbitalSectionCamera implements SectionCameraView {
   /** Preenche o enquadramento da parada para o quadro atual. */
   protected abstract aim(target: Framing, stopIndex: number, frame: CameraFrame): void;
 
-  protected abstract getFlightRadius(flight: FlightRadii): number;
+  /** Escala logarítmica: perto do planeta, a câmera anda devagar. */
+  protected getFlightRadius({ start, end, progress }: FlightRadii): number {
+    return 1 + Math.exp(lerp(Math.log(start - 1), Math.log(end - 1), progress));
+  }
 
   get position(): Vector3 {
     return this.current.position;
