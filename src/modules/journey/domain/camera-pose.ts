@@ -6,7 +6,10 @@ export type CameraPoseId =
   | "salvador"
   | "descent"
   | "ascent"
-  | "routes";
+  | "routes"
+  | "sao-paulo"
+  | "sao-paulo-descent"
+  | "sao-paulo-ascent";
 
 /** Enquadramento do planeta. Ângulos em graus e distâncias em raios da Terra. */
 export interface CameraPose {

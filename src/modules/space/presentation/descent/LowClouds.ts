@@ -1,4 +1,5 @@
-import { Group, MathUtils, Mesh, ShaderMaterial, SphereGeometry } from "three";
+import { Group, MathUtils, Mesh, Quaternion, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import { toGlobePosition, type GeographicPoint } from "@/shared/three/geographic-coordinates";
 import { ReducedResolutionLayer } from "@/shared/three/reduced-resolution/ReducedResolutionLayer";
 import type { SpaceUniforms } from "../space-uniforms";
 import worldPositionVertex from "../earth/shaders/world-position.vert.glsl";
@@ -6,8 +7,10 @@ import lowCloudsFragment from "./shaders/low-clouds.frag.glsl";
 
 /** Metade do lado do trecho coberto, em graus. */
 const HALF_PATCH = 44;
-const INITIAL_LONGITUDE = -48;
-const CENTER_LATITUDE = 2;
+const INITIAL_CENTER: GeographicPoint = { latitude: 2, longitude: -48 };
+const NORTH = new Vector3(0, 1, 0);
+/** Eixo que leva o centro do trecho para o norte ou para o sul. */
+const LATITUDE_AXIS = toGlobePosition({ ...INITIAL_CENTER, latitude: 0 }).cross(NORTH).normalize();
 
 /** De baixo para cima. */
 const layers = [
@@ -36,12 +39,15 @@ export class LowClouds {
   }
 
   /** O trecho só muda de lugar enquanto está invisível. */
-  update(centerLongitude: number): void {
+  update({ latitude, longitude }: GeographicPoint): void {
     this.object.visible = this.uniforms.uProximity.value > 0.01;
     if (this.object.visible) return;
-    const rotation = MathUtils.degToRad(centerLongitude - INITIAL_LONGITUDE);
-    this.object.rotation.y = rotation;
-    this.content.rotation.y = rotation;
+    const eastward = MathUtils.degToRad(longitude - INITIAL_CENTER.longitude);
+    const northward = MathUtils.degToRad(latitude - INITIAL_CENTER.latitude);
+    this.content.quaternion
+      .setFromAxisAngle(NORTH, eastward)
+      .multiply(new Quaternion().setFromAxisAngle(LATITUDE_AXIS, northward));
+    this.object.quaternion.copy(this.content.quaternion);
   }
 
   private createLayer(
@@ -52,9 +58,9 @@ export class LowClouds {
       radius,
       64,
       64,
-      MathUtils.degToRad(INITIAL_LONGITUDE + 90 - HALF_PATCH),
+      MathUtils.degToRad(INITIAL_CENTER.longitude + 90 - HALF_PATCH),
       MathUtils.degToRad(HALF_PATCH * 2),
-      MathUtils.degToRad(90 - CENTER_LATITUDE - HALF_PATCH),
+      MathUtils.degToRad(90 - INITIAL_CENTER.latitude - HALF_PATCH),
       MathUtils.degToRad(HALF_PATCH * 2),
     );
     const layer = new Mesh(

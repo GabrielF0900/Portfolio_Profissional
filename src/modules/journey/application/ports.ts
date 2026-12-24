@@ -1,4 +1,5 @@
 import type { CameraPoseId } from "../domain/camera-pose";
+import type { JourneyPlace } from "./SurfaceTravel";
 
 /** O que a condução da viagem pede da câmera, sem conhecer o Three.js. */
 export interface JourneyCamera {
@@ -14,7 +15,8 @@ export interface JourneySound {
   setEnabled: (isEnabled: boolean) => void;
   preloadRecordings: (urlsById: Readonly<Record<string, string>>) => Promise<void>;
   loadSeaRecording: (url: string) => Promise<void>;
-  setAtSea: (isAtSea: boolean) => void;
+  /** Troca o som de fundo pelo do lugar em cena. */
+  setAmbience: (place: JourneyPlace) => void;
   playTap: () => void;
   playTravel: () => void;
   playGuideArrival: () => void;
@@ -31,6 +33,14 @@ export interface SectionStage<StopId extends string> {
   enter: (stop: StopId, seconds: number) => void;
   showStop: (stop: StopId, seconds: number) => void;
   depart: (seconds: number) => void;
+}
+
+/** Datacenter, com a chegada pela cidade antes da primeira parada. */
+export interface DatacenterStage<StopId extends string> extends SectionStage<StopId> {
+  /** A cidade só é preparada depois da abertura, para não pesar no carregamento. */
+  readonly isArrivalReady: boolean;
+  arrive: (seconds: number) => void;
+  skipArrival: () => void;
 }
 
 /** Seção em volta do planeta, que pode passar a câmera direto para a seguinte. */

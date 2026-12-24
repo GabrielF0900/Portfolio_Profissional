@@ -21,7 +21,6 @@ interface ProjectStopPanelsProps {
   onFocusDetail: (id: string | null) => void;
   onOpenDetail: (id: string, event: MouseEvent<HTMLElement>) => void;
   onReturnToPlanet: () => void;
-  onReadNextSection: () => void;
 }
 
 interface FeaturedProjectPanelProps {
@@ -50,8 +49,7 @@ function FeaturedProjectPanel({ text, isVisible, onOpenDetail }: FeaturedProject
 
 /** Textos das sete paradas da seção Projetos. */
 export function ProjectStopPanels(props: ProjectStopPanelsProps) {
-  const { visibleStop, displayedProject, onFocusDetail, onOpenDetail } = props;
-  const { onReturnToPlanet, onReadNextSection } = props;
+  const { visibleStop, displayedProject, onFocusDetail, onOpenDetail, onReturnToPlanet } = props;
   const isIndexVisible = visibleStop === "other-projects";
 
   return (
@@ -75,21 +73,14 @@ export function ProjectStopPanels(props: ProjectStopPanelsProps) {
           onFocusDetail={onFocusDetail}
           onOpenDetail={onOpenDetail}
         />
-        <div className="flex flex-wrap items-center gap-3.5">
+        <div className="narrow:hidden">
           <PillButton
             variant="secondary"
-            className="narrow:hidden low:!min-h-[46px]"
+            className="low:!min-h-[46px]"
             onClick={onReturnToPlanet}
           >
             Voltar ao planeta
           </PillButton>
-          <p className="flex-1 text-[15px]">
-            A seguir: Tecnologias e Skills, por enquanto{" "}
-            <button type="button" className="text-link" onClick={onReadNextSection}>
-              em texto
-            </button>
-            .
-          </p>
         </div>
       </StopPanel>
     </>

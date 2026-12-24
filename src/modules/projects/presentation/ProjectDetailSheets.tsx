@@ -1,8 +1,10 @@
 import type { DetailSheetControls } from "@/shared/ui/DetailSheet";
 import { listFeaturedProjects, listIndexedProjects } from "../project-queries";
-import { ProjectDetailSheet } from "./ProjectDetailSheet";
+import { ProjectDetailSheet, type ProjectDetailSheetProps } from "./ProjectDetailSheet";
 
-interface ProjectDetailSheetsProps extends Omit<DetailSheetControls, "isOpen"> {
+interface ProjectDetailSheetsProps
+  extends Omit<DetailSheetControls, "isOpen">,
+    Pick<ProjectDetailSheetProps, "returnTo"> {
   /** Projeto em leitura, ou null com tudo fechado. */
   openDetailId: string | null;
   onOpen: (id: string) => void;

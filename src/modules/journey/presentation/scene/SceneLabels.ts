@@ -4,7 +4,7 @@ import { clamp } from "@/shared/math/interpolation";
 import type { FrameContext, Viewport } from "@/shared/three/frame-context";
 
 export interface SceneLabelElements {
-  salvador: HTMLElement;
+  location: HTMLElement;
   moon: HTMLElement;
   sun: HTMLElement;
   magneticField: HTMLElement;
@@ -17,8 +17,12 @@ interface ScreenPoint {
 
 const EDGE_MARGIN = 10;
 
-/** Como mostrar o nome de Salvador: ao lado do marcador ou longe da rota de luz. */
-export type LocationLabel = "beside-marker" | "below-route" | "hidden";
+/** Nome da cidade marcada no planeta. */
+export interface LocationLabel {
+  name: string;
+  /** Ao lado do ponto de luz ou longe da rota que sai dele. */
+  position: "beside-marker" | "below-route";
+}
 
 function placeLabel(
   element: HTMLElement,
@@ -47,7 +51,7 @@ export class SceneLabels {
     private readonly space: SpaceScene,
   ) {}
 
-  update(frame: FrameContext, locationLabel: LocationLabel): void {
+  update(frame: FrameContext, locationLabel: LocationLabel | null): void {
     this.updateLocation(frame, locationLabel);
     this.updateMoon(frame.viewport);
     this.updateMagneticField(frame);
@@ -57,16 +61,17 @@ export class SceneLabels {
     Object.values(this.elements).forEach((element) => setVisible(element, false));
   }
 
-  private updateLocation({ camera, viewport }: FrameContext, label: LocationLabel): void {
-    const { salvador } = this.elements;
-    setVisible(salvador, label !== "hidden");
-    if (label === "hidden") return;
+  private updateLocation({ camera, viewport }: FrameContext, label: LocationLabel | null): void {
+    const { location } = this.elements;
+    setVisible(location, label !== null);
+    if (!label) return;
+    setText(location.firstElementChild as HTMLElement, label.name);
     const offset =
-      label === "below-route" ? { x: -70, y: viewport.height * 0.115 } : { x: 0, y: 0 };
+      label.position === "below-route" ? { x: -70, y: viewport.height * 0.115 } : { x: 0, y: 0 };
     const position: Vector3 = this.space.marker.position.clone().project(camera);
     const left = ((position.x + 1) * viewport.width) / 2 + offset.x;
     const top = ((1 - position.y) * viewport.height) / 2 + offset.y;
-    salvador.style.transform = `translate(${left}px, ${top}px)`;
+    location.style.transform = `translate(${left}px, ${top}px)`;
   }
 
   private updateMoon(viewport: Viewport): void {

@@ -31,12 +31,13 @@ export interface SpaceView {
   verticalShift: number;
   /** Quanto as nuvens baixas se destacam perto da superfície, de 0 a 1. */
   lowCloudsIntensity: number;
-  /** Centro do trecho coberto por elas, em graus. */
-  lowCloudsLongitude: number;
+  /** Centro do trecho coberto por elas. */
+  lowCloudsCenter: GeographicPoint;
   showsComets: boolean;
   /** De 0 a 1. */
   satellitesOpacity: number;
-  showsLocation: boolean;
+  /** Lugar com o ponto de luz aceso, ou null. */
+  markedLocation: GeographicPoint | null;
   isFlying: boolean;
   isExploring: boolean;
   moonPlacement: MoonPlacement | null;
@@ -44,6 +45,7 @@ export interface SpaceView {
 
 const MINIMUM_ROCKS_DISTANCE = 2.2;
 const MINIMUM_METEOR_DISTANCE = 1.3;
+const HIDDEN_MARKER_PRESENCE = 0.02;
 
 /** Reúne tudo o que existe no espaço: planeta, céu, Lua, Sol, cometas e satélites. */
 export class SpaceScene {
@@ -69,7 +71,7 @@ export class SpaceScene {
   private satellitesPresence = 0;
   private markerPresence = 0;
 
-  constructor(noise: Texture, isCompact: boolean, markedLocation: GeographicPoint) {
+  constructor(noise: Texture, isCompact: boolean, private markerLocation: GeographicPoint) {
     this.uniforms.uNoise.value = noise;
     this.earth = new Earth(this.uniforms, isCompact);
     this.stars = new Stars(this.uniforms, this.sky, isCompact);
@@ -84,7 +86,7 @@ export class SpaceScene {
     });
     this.lowClouds = new LowClouds(this.uniforms);
     this.rocks = new DriftingRocks(this.uniforms, isCompact);
-    this.marker = new LocationMarker(this.uniforms, markedLocation);
+    this.marker = new LocationMarker(this.uniforms, markerLocation);
     this.magneticField = new MagneticField(this.uniforms, isCompact);
     this.sun = new Sun(this.uniforms);
 
@@ -188,7 +190,7 @@ export class SpaceScene {
     uniforms.uProximity.value =
       view.lowCloudsIntensity * (1 - smootherStep((camera.position.length() - 1.02) / 0.34));
     this.earth.object.visible = view.planetVisibility > 0.001;
-    this.lowClouds.update(view.lowCloudsLongitude);
+    this.lowClouds.update(view.lowCloudsCenter);
   }
 
   private updateSky(
@@ -215,13 +217,22 @@ export class SpaceScene {
       view.satellitesOpacity,
       easeFactor(deltaSeconds, 0.9),
     );
+    this.moveMarker(view.markedLocation);
     this.markerPresence = lerp(
       this.markerPresence,
-      Number(view.showsLocation),
+      Number(view.markedLocation === this.markerLocation),
       easeFactor(deltaSeconds, 1.6),
     );
     this.comets.update(frame, this.cometsPresence * view.planetVisibility);
     this.satellites.update(pixelScale, this.satellitesPresence);
     this.marker.opacity = this.markerPresence;
+  }
+
+  /** O ponto só troca de cidade depois de apagado. */
+  private moveMarker(location: GeographicPoint | null): void {
+    const isLit = this.markerPresence > HIDDEN_MARKER_PRESENCE;
+    if (!location || location === this.markerLocation || isLit) return;
+    this.markerLocation = location;
+    this.marker.moveTo(location);
   }
 }

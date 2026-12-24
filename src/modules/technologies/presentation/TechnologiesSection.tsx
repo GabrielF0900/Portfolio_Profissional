@@ -1,14 +1,8 @@
-import { countProjectsUsingTechnology } from "@/modules/projects";
 import { DocumentSection } from "@/shared/ui/DocumentSection";
-import type { Technology } from "../domain/technology";
+import { describeProjectCount } from "../application/describe-project-count";
 import { skillsData } from "../infrastructure/skills-data";
 import { technologyAreasData } from "../infrastructure/technologies-data";
-
-function describeUsage({ projectMatcher }: Technology): string | null {
-  const total = projectMatcher ? countProjectsUsingTechnology(projectMatcher) : 0;
-  if (total === 0) return null;
-  return total === 1 ? "1 projeto" : `${total} projetos`;
-}
+import { countProjectsOf } from "../technology-queries";
 
 export function TechnologiesSection() {
   return (
@@ -22,10 +16,12 @@ export function TechnologiesSection() {
           <h3 className="mb-4 text-xl font-semibold">{area.name}</h3>
           <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
             {area.technologies.map((technology) => (
-              <li key={technology.name}>
+              <li key={technology.id}>
                 <span className="font-semibold">{technology.name}</span>
                 <p className="text-sm text-haze">
-                  {[technology.role, describeUsage(technology)].filter(Boolean).join(", ")}
+                  {[technology.role, describeProjectCount(countProjectsOf(technology.id))]
+                    .filter(Boolean)
+                    .join(", ")}
                 </p>
               </li>
             ))}
@@ -40,9 +36,9 @@ export function TechnologiesSection() {
           técnica e cada entrega.
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {skillsData.map((skill) => (
-            <li key={skill} className="font-semibold">
-              {skill}
+          {skillsData.map(({ id, name }) => (
+            <li key={id} className="font-semibold">
+              {name}
             </li>
           ))}
         </ul>

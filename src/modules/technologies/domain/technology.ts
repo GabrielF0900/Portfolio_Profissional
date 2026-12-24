@@ -1,4 +1,44 @@
+export type TechnologyId =
+  | "java"
+  | "spring-boot"
+  | "spring-security"
+  | "postgresql"
+  | "jwt"
+  | "microservices"
+  | "netflix-eureka"
+  | "openfeign"
+  | "spring-cloud-config"
+  | "aws"
+  | "docker"
+  | "kubernetes"
+  | "python"
+  | "git"
+  | "github"
+  | "vs-code"
+  | "postman"
+  | "insomnia"
+  | "beekeeper"
+  | "jest"
+  | "figma"
+  | "nodejs"
+  | "nestjs"
+  | "typescript"
+  | "prisma"
+  | "tailwind-css"
+  | "javascript"
+  | "html"
+  | "css"
+  | "react";
+
+export type TechnologyAreaId =
+  | "backend-java"
+  | "distributed-systems"
+  | "cloud-infrastructure"
+  | "tools"
+  | "frontend";
+
 export interface Technology {
+  id: TechnologyId;
   name: string;
   role: string;
   /** Reconhece a tecnologia nas listas dos projetos. */
@@ -6,7 +46,7 @@ export interface Technology {
 }
 
 export interface TechnologyArea {
-  id: "backend-java" | "distributed-systems" | "cloud-infrastructure" | "tools" | "frontend";
+  id: TechnologyAreaId;
   name: string;
-  technologies: Technology[];
+  technologies: readonly Technology[];
 }

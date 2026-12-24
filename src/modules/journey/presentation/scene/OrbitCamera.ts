@@ -20,6 +20,9 @@ const IDLE_DRIFT: Readonly<Record<CameraPoseId, number>> = {
   descent: 0.45,
   ascent: 0.45,
   routes: 0.45,
+  "sao-paulo": 0,
+  "sao-paulo-descent": 0.45,
+  "sao-paulo-ascent": 0.45,
 };
 /** Abaixo desta distância, em raios da Terra, a altura é percorrida em escala logarítmica. */
 const NEAR_SURFACE_DISTANCE = 1.1;

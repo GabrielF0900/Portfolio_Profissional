@@ -37,6 +37,7 @@ export function useJourneyScene() {
       const fonts = {
         code: styles.getPropertyValue("--font-code"),
         text: styles.getPropertyValue("--font-text"),
+        display: styles.getPropertyValue("--font-display"),
       };
       const scene = new JourneyScene({
         canvas,

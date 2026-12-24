@@ -71,4 +71,31 @@ export const cameraPosesData: Readonly<Record<CameraPoseId, ResponsiveCameraPose
     },
     { distance: 1.9, offsetX: 0, offsetY: -0.2, skyX: -0.2, skyY: 0.8 },
   ),
+  "sao-paulo": createPose(
+    {
+      latitude: -41, longitude: -50.4, distance: 1.5, tilt: 29,
+      offsetX: 0.3, offsetY: -0.12, skyX: 0.16, skyY: 0.7,
+      sunLongitude: 101, sunLatitude: 26,
+    },
+    {
+      latitude: -43, longitude: -47.2, distance: 1.62, tilt: 25,
+      offsetX: 0.02, offsetY: -0.3, skyX: 0.3, skyY: 0.78,
+    },
+  ),
+  "sao-paulo-descent": createPose(
+    {
+      latitude: -25.8, longitude: -47.3, distance: 1.016, tilt: 66,
+      offsetX: 0.1, offsetY: -0.05, skyX: 0.1, skyY: 1.1,
+      sunLongitude: 90, sunLatitude: 14,
+    },
+    { offsetX: 0 },
+  ),
+  "sao-paulo-ascent": createPose(
+    {
+      latitude: -27, longitude: -47.3, distance: 1.024, tilt: 70,
+      offsetX: 0.1, offsetY: -0.05, skyX: 0.1, skyY: 1.1,
+      sunLongitude: 84, sunLatitude: 12,
+    },
+    { offsetX: 0 },
+  ),
 };

@@ -32,7 +32,16 @@ export type NarrationId =
   | "spring-cloud-microservices"
   | "safewallet-core"
   | "cityshield"
-  | "other-projects";
+  | "other-projects"
+  | "sao-paulo-region"
+  | "datacenter-arrival"
+  | "server-corridor"
+  | "backend-java"
+  | "distributed-systems"
+  | "cloud-infrastructure"
+  | "daily-tools"
+  | "complementary-stack"
+  | "way-of-working";
 
 export interface Narration {
   text: string;

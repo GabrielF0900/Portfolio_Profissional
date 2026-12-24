@@ -14,15 +14,20 @@ export type JourneyPhase =
   | "exploring"
   | "salvador"
   | "about"
+  | "sao-paulo"
+  | "technologies"
   | OrbitalPhase;
 
 export function isOrbitalPhase(phase: JourneyPhase): phase is OrbitalPhase {
   return (orbitalPhases as readonly JourneyPhase[]).includes(phase);
 }
 
+/** Fases da ida até a superfície e das seções que acontecem nela. */
+const surfacePhases: readonly JourneyPhase[] = ["salvador", "about", "sao-paulo", "technologies"];
+
 /** Fases em que a Nimba fica no canto da tela, sem conduzir a cena sozinha. */
 export function hasNimbaInCorner(phase: JourneyPhase): boolean {
-  return isOrbitalPhase(phase) || ["exploring", "salvador", "about"].includes(phase);
+  return isOrbitalPhase(phase) || surfacePhases.includes(phase) || phase === "exploring";
 }
 
 export type JourneyPanel =
@@ -37,6 +42,8 @@ export interface OpenDetail {
   id: string;
   /** Ponto da tela de onde o painel sai, em porcentagem. */
   origin: { x: number; y: number };
+  /** Detalhe que levou a este, para onde a pessoa pode voltar. */
+  openedFrom?: string;
 }
 
 /** O que a interface precisa saber da viagem. */
@@ -52,6 +59,7 @@ export interface JourneyState {
   isNimbaEnabled: boolean;
   isSoundEnabled: boolean;
   canSkipIntroduction: boolean;
+  canSkipArrival: boolean;
   nameOriginStep: NameOriginStep | null;
   moonPhaseIndex: number;
   /** Parada da seção em visita, ou null fora das seções. */
@@ -75,6 +83,7 @@ export const initialJourneyState: JourneyState = {
   isNimbaEnabled: true,
   isSoundEnabled: true,
   canSkipIntroduction: false,
+  canSkipArrival: false,
   nameOriginStep: null,
   moonPhaseIndex: 1,
   stopIndex: null,

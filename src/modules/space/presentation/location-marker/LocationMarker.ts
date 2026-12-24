@@ -22,9 +22,13 @@ export class LocationMarker {
         fragmentShader: markerFragment,
       }),
     );
+    this.object.renderOrder = 5;
+    this.moveTo(location);
+  }
+
+  moveTo(location: GeographicPoint): void {
     this.object.position.copy(toGlobePosition(location, SURFACE_OFFSET));
     this.object.lookAt(this.object.position.clone().multiplyScalar(2));
-    this.object.renderOrder = 5;
   }
 
   get position(): Vector3 {

@@ -3,6 +3,7 @@ import type { CertificationStop } from "@/modules/certifications";
 import type { ExperienceStop } from "@/modules/experience";
 import { narrations, type NarrationId, type Narrator, type NimbaShape } from "@/modules/guide";
 import type { ProjectStop } from "@/modules/projects";
+import type { TechnologyStop } from "@/modules/technologies";
 import type { Store } from "@/shared/state/create-store";
 import type { Timeline } from "@/shared/time/Timeline";
 import type { CameraPoseId } from "../domain/camera-pose";
@@ -17,6 +18,7 @@ import {
   type OrbitalPhase,
 } from "./journey-state";
 import type {
+  DatacenterStage,
   JourneyCamera,
   JourneySky,
   JourneySound,
@@ -24,6 +26,7 @@ import type {
   SectionStage,
 } from "./ports";
 import { SectionVisit, type SectionVisitControls } from "./SectionVisit";
+import { SurfaceTravel, type JourneyPlace } from "./SurfaceTravel";
 
 export interface JourneyDirectorDependencies {
   store: Store<JourneyState>;
@@ -40,6 +43,8 @@ export interface JourneyDirectorDependencies {
   certificationsTour: SectionTour<CertificationStop, NarrationId>;
   projects: OrbitalStage<ProjectStop>;
   projectsTour: SectionTour<ProjectStop, NarrationId>;
+  datacenter: DatacenterStage<TechnologyStop>;
+  technologiesTour: SectionTour<TechnologyStop, NarrationId>;
   prefersReducedMotion: boolean;
 }
 
@@ -52,25 +57,23 @@ const narrationUrls = Object.fromEntries(
 const SECTION_DEPARTURE_SECONDS = 5;
 /** Depois de fechar um detalhe, o mesmo gesto não muda de parada. */
 const DETAIL_CLOSING_SECONDS = 0.6;
-
-/** Onde a câmera está: no espaço, em volta do planeta, ou no mar de Salvador. */
-export type JourneyPlace = "space" | "salvador";
+/** Do céu de São Paulo até o corredor de servidores, sem cortes. */
+const CITY_FLIGHT_SECONDS = 21;
 
 /** Conduz a viagem: decide o que acontece, em que ordem e quando. */
 export class JourneyDirector {
   nimbaShape: NimbaShape = "spiral";
   isNimbaPresent = false;
-  place: JourneyPlace = "space";
-  /** Nuvens cobrem a tela enquanto a cena muda. */
-  isVeiled = false;
+  private readonly surface: SurfaceTravel;
   private readonly aboutVisit: SectionVisit<AboutStop>;
+  private readonly technologiesVisit: SectionVisit<TechnologyStop>;
   private readonly orbitalVisits: Readonly<Record<OrbitalPhase, SectionVisitControls>>;
   private departureTime: number | null = null;
   private hasPresentedSky = false;
-  /** O que fazer depois de subir de Salvador. Existe só durante a subida. */
-  private afterSalvador: (() => void) | null = null;
 
   constructor(private readonly deps: JourneyDirectorDependencies) {
+    const { salvador, datacenter } = deps;
+    this.surface = new SurfaceTravel({ ...deps, stages: { salvador, datacenter } });
     this.aboutVisit = new SectionVisit(
       {
         tour: deps.aboutTour,
@@ -96,14 +99,35 @@ export class JourneyDirector {
         },
         deps,
       ),
-      projects: new SectionVisit({ tour: deps.projectsTour, stage: deps.projects }, deps),
+      projects: new SectionVisit(
+        {
+          tour: deps.projectsTour,
+          stage: deps.projects,
+          onComplete: () => this.startTechnologies(),
+        },
+        deps,
+      ),
     };
+    this.technologiesVisit = new SectionVisit(
+      { tour: deps.technologiesTour, stage: datacenter },
+      deps,
+    );
+  }
+
+  get place(): JourneyPlace {
+    return this.surface.place;
+  }
+
+  /** Nuvens cobrem a tela enquanto a cena muda. */
+  get isVeiled(): boolean {
+    return this.surface.isVeiled;
   }
 
   /** Visita da seção em cena, ou null fora das seções. */
   get currentVisit(): SectionVisitControls | null {
     const visits: Partial<Record<JourneyPhase, SectionVisitControls>> = {
       about: this.aboutVisit,
+      technologies: this.technologiesVisit,
       ...this.orbitalVisits,
     };
     return visits[this.deps.store.getState().phase] ?? null;
@@ -164,11 +188,11 @@ export class JourneyDirector {
   startGuidedTour(): void {
     const { store, timeline, narrator } = this.deps;
     if (store.getState().phase === "salvador") return;
-    if (this.place === "salvador") {
-      if (this.afterSalvador) this.afterSalvador = () => this.startGuidedTour();
-      else this.aboutVisit.goTo(0);
+    if (this.place === "salvador" && !this.surface.isLeaving) {
+      this.aboutVisit.goTo(0);
       return;
     }
+    if (this.leaveSurfaceBefore(() => this.startGuidedTour())) return;
 
     this.beginScene();
     store.setState({ phase: "salvador" });
@@ -177,18 +201,13 @@ export class JourneyDirector {
     const descentStart = this.isNimbaPresent ? 7 : 5.4;
     timeline.after(0.9, () => this.travelTo("salvador", 5.6));
     timeline.after(descentStart, () => this.travelTo("descent", 6.6));
-    timeline.after(descentStart + this.pace(3.7, 0.1), () => {
-      this.isVeiled = true;
-    });
+    timeline.after(descentStart + this.pace(3.7, 0.1), () => this.coverWithClouds());
     timeline.after(descentStart + this.pace(4.8, 0.9), () => this.arriveInSalvador());
   }
 
   /** Sai de onde estiver e segue até uma das seções em volta do planeta. */
   startOrbitalSection(section: OrbitalPhase): void {
-    if (this.place === "salvador") {
-      this.leaveSalvador(() => this.startOrbitalSection(section));
-      return;
-    }
+    if (this.leaveSurfaceBefore(() => this.startOrbitalSection(section))) return;
     const { store, camera, sound } = this.deps;
     const { phase, isNimbaEnabled } = store.getState();
     const visit = this.orbitalVisits[section];
@@ -206,11 +225,47 @@ export class JourneyDirector {
     visit.begin();
   }
 
-  exploreFreely(): void {
-    if (this.place === "salvador") {
-      this.leaveSalvador(() => this.exploreFreely());
+  /** Do espaço até o datacenter: São Paulo vista do alto, a cidade, o prédio e a recepção. */
+  startTechnologies(): void {
+    const { store, timeline, narrator, prefersReducedMotion } = this.deps;
+    const { phase, isNimbaEnabled } = store.getState();
+    if (phase === "sao-paulo" && !this.surface.isLeaving) return;
+    if (phase === "technologies" && !this.surface.isLeaving) {
+      this.technologiesVisit.goTo(0);
       return;
     }
+    if (this.leaveSurfaceBefore(() => this.startTechnologies())) return;
+
+    this.beginScene();
+    store.setState({ phase: "sao-paulo" });
+    this.isNimbaPresent = isNimbaEnabled;
+    if (prefersReducedMotion) {
+      this.skipToCorridor(0.9);
+      return;
+    }
+    this.travelTo("sao-paulo", 6.4);
+    timeline.after(1.2, () => {
+      store.setState({ canSkipArrival: true });
+      if (store.getState().isNimbaEnabled) narrator.speak("sao-paulo-region");
+    });
+    timeline.after(7, () => this.travelTo("sao-paulo-descent", 6.4));
+    timeline.after(10.6, () => this.coverWithClouds());
+    timeline.after(11.8, () => this.flyOverSaoPaulo());
+  }
+
+  /** Vai direto para o corredor de servidores. */
+  skipArrival(): void {
+    const { store, timeline, narrator, sound } = this.deps;
+    if (!store.getState().canSkipArrival) return;
+    sound.playTap();
+    timeline.clear();
+    narrator.forgetContinuation();
+    narrator.hush();
+    this.skipToCorridor(1.1);
+  }
+
+  exploreFreely(): void {
+    if (this.leaveSurfaceBefore(() => this.exploreFreely())) return;
     const { store, narrator } = this.deps;
     this.beginScene();
     store.setState({ phase: "exploring", panel: "exploring" });
@@ -221,10 +276,7 @@ export class JourneyDirector {
   }
 
   restart(): void {
-    if (this.place === "salvador") {
-      this.leaveSalvador(() => this.restart());
-      return;
-    }
+    if (this.leaveSurfaceBefore(() => this.restart())) return;
     const { store, timeline } = this.deps;
     this.beginScene();
     store.setState({ phase: "welcome" });
@@ -293,35 +345,60 @@ export class JourneyDirector {
   }
 
   private arriveInSalvador(): void {
-    this.place = "salvador";
-    this.isVeiled = false;
-    this.deps.sound.setAtSea(true);
+    this.surface.arriveAt("salvador");
     this.deps.store.setState({ phase: "about" });
     this.aboutVisit.begin();
   }
 
-  /** Sobe pelas nuvens e só então segue para o próximo destino. */
-  private leaveSalvador(continueJourney: () => void): void {
-    const isAlreadyLeaving = this.afterSalvador !== null;
-    /* se a pessoa mudar de ideia durante a subida, vale o último pedido */
-    this.afterSalvador = continueJourney;
-    if (isAlreadyLeaving) return;
-    const { timeline, camera, sound, salvador, prefersReducedMotion } = this.deps;
-    this.beginScene();
+  /** A câmera desce sobre a cidade, para diante do prédio e entra pela recepção. */
+  private flyOverSaoPaulo(): void {
+    const { store, timeline, narrator, sound, datacenter } = this.deps;
+    if (!datacenter.isArrivalReady) {
+      this.enterCorridor();
+      return;
+    }
+    this.surface.arriveAt("datacenter");
+    datacenter.arrive(CITY_FLIGHT_SECONDS);
     sound.playTravel();
-    if (!prefersReducedMotion) salvador.depart(6.4);
-    timeline.after(this.pace(2.5, 0.05), () => {
-      this.isVeiled = true;
+    timeline.after(2.4, () => {
+      if (store.getState().isNimbaEnabled) narrator.speak("datacenter-arrival");
     });
-    timeline.after(this.pace(4.1, 0.9), () => {
-      const continueToDestination = this.afterSalvador;
-      this.afterSalvador = null;
-      this.isVeiled = false;
-      this.place = "space";
-      sound.setAtSea(false);
-      camera.jumpTo("ascent");
-      continueToDestination?.();
-    });
+    timeline.after(CITY_FLIGHT_SECONDS * 0.8, () => sound.playTap());
+    timeline.after(CITY_FLIGHT_SECONDS - 1.2, () => this.beginTechnologiesVisit());
+  }
+
+  private skipToCorridor(seconds: number): void {
+    this.deps.store.setState({ canSkipArrival: false });
+    this.coverWithClouds();
+    this.deps.timeline.after(seconds, () => this.enterCorridor());
+  }
+
+  private enterCorridor(): void {
+    this.deps.datacenter.skipArrival();
+    this.surface.arriveAt("datacenter");
+    this.beginTechnologiesVisit();
+  }
+
+  private beginTechnologiesVisit(): void {
+    this.deps.store.setState({ phase: "technologies", canSkipArrival: false });
+    this.technologiesVisit.begin();
+  }
+
+  private coverWithClouds(): void {
+    this.surface.isVeiled = true;
+  }
+
+  /** Na superfície, a câmera sobe antes de seguir. Devolve se a viagem vai esperar por isso. */
+  private leaveSurfaceBefore(continueJourney: () => void): boolean {
+    const { surface } = this;
+    if (!surface.isOnSurface) return false;
+    if (surface.isLeaving) {
+      surface.redirect(continueJourney);
+      return true;
+    }
+    this.beginScene();
+    surface.leave(continueJourney);
+    return true;
   }
 
   private get returnSeconds(): number {
@@ -386,11 +463,12 @@ export class JourneyDirector {
     store.setState({
       panel: null,
       canSkipIntroduction: false,
+      canSkipArrival: false,
       nameOriginStep: null,
       stopIndex: null,
       openDetail: null,
     });
-    this.isVeiled = false;
+    this.surface.isVeiled = false;
   }
 
   /** Seções anteriores ao destino esperam a câmera dele chegar. As outras voltam ao planeta. */

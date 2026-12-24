@@ -9,15 +9,17 @@ import { PillLink } from "@/shared/ui/PillLink";
 import { TagList } from "@/shared/ui/TagList";
 import type { Project } from "../domain/project";
 
-interface ProjectDetailSheetProps extends Omit<DetailSheetControls, "isOpen"> {
+export interface ProjectDetailSheetProps extends Omit<DetailSheetControls, "isOpen"> {
   /** Projeto aberto, ou null com o painel fechado. */
   project: Project | null;
   onOpenNext: () => void;
+  /** De onde a pessoa veio, quando o projeto foi aberto a partir de outro painel. */
+  returnTo?: { label: string; onReturn: () => void };
 }
 
 /** Detalhes de um projeto, por cima da cena 3D. */
 export function ProjectDetailSheet(props: ProjectDetailSheetProps) {
-  const { project: openProject, onOpenNext, ...controls } = props;
+  const { project: openProject, onOpenNext, returnTo, ...controls } = props;
   const project = useLastValue(openProject);
   if (!project) return null;
   const { shortTitle, tagline, periodLabel, summary, keyPoints, mainTechnologies } = project;
@@ -53,6 +55,11 @@ export function ProjectDetailSheet(props: ProjectDetailSheetProps) {
         <PillButton variant="secondary" onClick={onOpenNext}>
           Próximo projeto
         </PillButton>
+        {returnTo && (
+          <PillButton variant="secondary" onClick={returnTo.onReturn}>
+            Voltar para {returnTo.label}
+          </PillButton>
+        )}
       </div>
     </DetailSheet>
   );

@@ -139,4 +139,40 @@ export const narrationsData: Readonly<Record<NarrationId, Narration>> = {
     "other-projects",
     "Os outros projetos estão neste índice, de nuvem, backend e full stack. Basta escolher um para ver os detalhes.",
   ),
+  "sao-paulo-region": createNarration(
+    "sao-paulo-region",
+    "Agora vamos até São Paulo, onde a AWS mantém uma região de nuvem no Brasil.",
+  ),
+  "datacenter-arrival": createNarration(
+    "datacenter-arrival",
+    "Lá embaixo está o datacenter. É em lugares assim que a nuvem existe de verdade: servidores, energia, refrigeração e muita fibra óptica.",
+  ),
+  "server-corridor": createNarration(
+    "server-corridor",
+    "Entramos no datacenter. Cada rack guarda uma área das tecnologias que Gabriel usa.",
+  ),
+  "backend-java": createNarration(
+    "backend-java",
+    "O primeiro rack é o centro do trabalho: backend em Java, com Spring Boot, segurança e banco de dados.",
+  ),
+  "distributed-systems": createNarration(
+    "distributed-systems",
+    "Aqui ficam os sistemas distribuídos. São as peças que dividem uma aplicação em microsserviços, que se encontram e conversam entre si.",
+  ),
+  "cloud-infrastructure": createNarration(
+    "cloud-infrastructure",
+    "Neste rack está a nuvem. A AWS, o Docker e o Kubernetes colocam as aplicações no ar, e o Python aparece nas funções que rodam sem servidor.",
+  ),
+  "daily-tools": createNarration(
+    "daily-tools",
+    "Estas são as ferramentas do dia a dia, para versionar o código, testar e desenhar soluções.",
+  ),
+  "complementary-stack": createNarration(
+    "complementary-stack",
+    "O último rack traz o frontend e as tecnologias complementares, como TypeScript, Node e React.",
+  ),
+  "way-of-working": createNarration(
+    "way-of-working",
+    "E o que liga todos os racks é o modo de trabalhar. São oito habilidades, da comunicação ao aprendizado contínuo, que aproximam pessoas, processos e propósito.",
+  ),
 };

@@ -6,13 +6,13 @@ const labelClassName =
 
 /** Nomes que acompanham os objetos 3D. A cena posiciona cada um a cada quadro. */
 export const SceneLabelLayer = forwardRef<SceneLabelElements>(function SceneLabelLayer(_, ref) {
-  const salvador = useRef<HTMLDivElement>(null);
+  const location = useRef<HTMLDivElement>(null);
   const moon = useRef<HTMLDivElement>(null);
   const sun = useRef<HTMLDivElement>(null);
   const magneticField = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({
-    salvador: salvador.current!,
+    location: location.current!,
     moon: moon.current!,
     sun: sun.current!,
     magneticField: magneticField.current!,
@@ -20,10 +20,8 @@ export const SceneLabelLayer = forwardRef<SceneLabelElements>(function SceneLabe
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div ref={salvador} className={labelClassName}>
-        <span className="absolute -top-11 left-6 font-display font-normal narrow:left-auto narrow:right-5">
-          Salvador, BA
-        </span>
+      <div ref={location} className={labelClassName}>
+        <span className="absolute -top-11 left-6 font-display font-normal narrow:left-auto narrow:right-5" />
       </div>
       <div ref={moon} className={labelClassName} />
       <div ref={sun} className={labelClassName} />

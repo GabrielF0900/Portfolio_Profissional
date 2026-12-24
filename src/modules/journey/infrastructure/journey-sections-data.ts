@@ -6,6 +6,6 @@ export const journeySectionsData: readonly JourneySection[] = [
   { id: "experiencia", label: "Experiência", setting: "rotas de luz", hasScene: true },
   { id: "certificacoes", label: "Certificações", setting: "satélites em órbita", hasScene: true },
   { id: "projetos", label: "Projetos", setting: "arquiteturas em funcionamento", hasScene: true },
-  { id: "tecnologias", label: "Tecnologias e Skills", setting: "datacenter", hasScene: false },
+  { id: "tecnologias", label: "Tecnologias e Skills", setting: "datacenter", hasScene: true },
   { id: "contato", label: "Contato", setting: "de volta ao espaço", hasScene: false },
 ];

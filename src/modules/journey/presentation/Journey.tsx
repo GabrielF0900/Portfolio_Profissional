@@ -22,22 +22,30 @@ import {
   projectStops,
   ProjectStopPanels,
 } from "@/modules/projects";
+import {
+  technologyDetails,
+  TechnologyDetailSheet,
+  technologyStops,
+  TechnologyStopPanels,
+} from "@/modules/technologies";
 import { useLastValue } from "@/shared/state/use-last-value";
 import { useStore } from "@/shared/state/use-store";
 import { InertArea } from "@/shared/ui/InertArea";
-import type { JourneyPhase } from "../application/journey-state";
+import type { JourneyPhase, OpenDetail } from "../application/journey-state";
 import type { JourneySection, SectionId } from "../domain/journey-section";
 import type { SectionTour } from "../domain/section-tour";
 import { aboutTourData } from "../infrastructure/about-tour-data";
 import { certificationsTourData } from "../infrastructure/certifications-tour-data";
 import { experienceTourData } from "../infrastructure/experience-tour-data";
 import { projectsTourData } from "../infrastructure/projects-tour-data";
+import { technologiesTourData } from "../infrastructure/technologies-tour-data";
 import { DetailHotspotLayer } from "./DetailHotspotLayer";
 import { ExplorePanel } from "./ExplorePanel";
 import { JourneyHeader } from "./JourneyHeader";
 import { SceneLabelLayer } from "./SceneLabelLayer";
 import { SectionMenu } from "./SectionMenu";
 import { SectionNavigation } from "./SectionNavigation";
+import { SkipButton } from "./SkipButton";
 import { TextVersionFrame } from "./TextVersionFrame";
 import { useJourneyScene } from "./use-journey-scene";
 
@@ -50,8 +58,14 @@ const tours: Partial<Record<JourneyPhase, SectionTour>> = {
   experience: experienceTourData,
   certifications: certificationsTourData,
   projects: projectsTourData,
+  technologies: technologiesTourData,
 };
-const sceneDetails = [...experienceDetails, ...certificationDetails, ...projectDetails];
+const sceneDetails = [
+  ...experienceDetails,
+  ...certificationDetails,
+  ...projectDetails,
+  ...technologyDetails,
+];
 
 function getCaptionPlacement(phase: JourneyPhase, isDetailOpen: boolean): CaptionPlacement {
   if (isDetailOpen) return "detail";
@@ -106,22 +120,33 @@ export function Journey({ children }: { children: ReactNode }) {
     else if (section.id === "experiencia") director?.startOrbitalSection("experience");
     else if (section.id === "certificacoes") director?.startOrbitalSection("certifications");
     else if (section.id === "projetos") director?.startOrbitalSection("projects");
+    else if (section.id === "tecnologias") director?.startTechnologies();
     else startTour();
   };
   const openDetailFrom = (id: string, { currentTarget }: MouseEvent<HTMLElement>) =>
     sceneRef.current?.director.openDetail({ id, origin: getCenterOnScreen(currentTarget) });
 
+  const showDetail = (detail: Pick<OpenDetail, "id" | "openedFrom">) =>
+    sceneRef.current?.director.openDetail({ ...detail, origin: detailOrigin });
+
   /** O mesmo projeto pode aparecer em duas seções: só a que está em cena abre o painel. */
   const getDetailControls = (ownerPhase: JourneyPhase) => ({
     openDetailId: phase === ownerPhase ? (openDetail?.id ?? null) : null,
     origin: detailOrigin,
-    onOpen: (id: string) => sceneRef.current?.director.openDetail({ id, origin: detailOrigin }),
+    onOpen: (id: string) => showDetail({ id }),
     onClose: () => sceneRef.current?.director.closeDetail(),
     onRepeatNarration:
       state.isNimbaEnabled && canRepeat
         ? () => sceneRef.current?.director.repeatNarration()
         : undefined,
   });
+
+  /** De um projeto aberto a partir de uma tecnologia, a pessoa pode voltar para ela. */
+  const getReturnToTechnology = () => {
+    const technology = technologyDetails.find(({ id }) => id === openDetail?.openedFrom);
+    if (!technology) return undefined;
+    return { label: technology.name, onReturn: () => showDetail({ id: technology.id }) };
+  };
 
   useEffect(() => {
     const handleKeyDown = ({ key }: KeyboardEvent) => {
@@ -199,13 +224,16 @@ export function Journey({ children }: { children: ReactNode }) {
               sceneRef.current?.director.meetNimba();
             }}
           />
-          <button
-            type="button"
-            className={`fixed right-[clamp(24px,2.6vw,48px)] top-[92px] min-h-11 rounded-full px-3.5 text-[15px] font-semibold text-haze transition-[opacity,visibility,color,background-color] duration-500 hover:bg-[#78a0ff]/15 hover:text-white narrow:right-3 narrow:top-[62px] ${state.canSkipIntroduction ? "visible opacity-100" : "invisible opacity-0"}`}
-            onClick={() => sceneRef.current?.director.skipIntroduction()}
-          >
-            Pular apresentação
-          </button>
+          <SkipButton
+            label="Pular apresentação"
+            isVisible={state.canSkipIntroduction}
+            onSkip={() => sceneRef.current?.director.skipIntroduction()}
+          />
+          <SkipButton
+            label="Pular chegada"
+            isVisible={state.canSkipArrival}
+            onSkip={() => sceneRef.current?.director.skipArrival()}
+          />
           <NameOrigin step={state.nameOriginStep} />
           <TourChoice
             isVisible={panel === "tour-choice"}
@@ -240,7 +268,11 @@ export function Journey({ children }: { children: ReactNode }) {
             onFocusDetail={(id) => sceneRef.current?.focusDetail(id)}
             onOpenDetail={openDetailFrom}
             onReturnToPlanet={explore}
-            onReadNextSection={() => openTextVersion("tecnologias")}
+          />
+          <TechnologyStopPanels
+            visibleStop={getVisibleStop("technologies", technologyStops)}
+            onReturnToPlanet={explore}
+            onReadNextSection={() => openTextVersion("contato")}
           />
           <SectionNavigation
             tour={tour}
@@ -257,6 +289,15 @@ export function Journey({ children }: { children: ReactNode }) {
         <ExperienceDetailSheets {...getDetailControls("experience")} />
         <CertificationDetailSheet {...getDetailControls("certifications")} />
         <ProjectDetailSheets {...getDetailControls("projects")} />
+        <TechnologyDetailSheet
+          {...getDetailControls("technologies")}
+          onOpenProject={(id) => showDetail({ id, openedFrom: openDetail?.id })}
+        />
+        <ProjectDetailSheets
+          {...getDetailControls("technologies")}
+          onOpen={(id) => showDetail({ id, openedFrom: openDetail?.openedFrom })}
+          returnTo={getReturnToTechnology()}
+        />
         <Captions
           captions={captions}
           placement={getCaptionPlacement(phase, openDetail !== null)}

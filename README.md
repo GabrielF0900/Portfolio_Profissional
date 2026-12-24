@@ -27,7 +27,8 @@ src/
     experience/        seção Experiência: textos, rota de luz e estações em órbita
     certifications/    seção Certificações: credenciais, satélites em órbita e telescópio
     projects/          seção Projetos: arquiteturas em funcionamento, índice e miniaturas 3D
-    technologies/  contact/
+    technologies/      seção Tecnologias e Skills: chegada a São Paulo, datacenter, racks e núcleo de skills
+    contact/
   shared/              peças sem regra de negócio: áudio, estado, matemática, 3D e interface
                        (`three/reduced-resolution` calcula o planeta em menos pontos e devolve a nitidez)
 ```

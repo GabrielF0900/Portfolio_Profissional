@@ -13,7 +13,7 @@ interface CaptionsProps {
 }
 
 const placementClassNames: Readonly<Record<CaptionPlacement, string>> = {
-  center: "bottom-[34px] left-1/2 w-[min(760px,calc(100vw-48px))]",
+  center: "bottom-[34px] left-1/2 w-[min(960px,calc(100vw-48px))]",
   "beside-nimba":
     "bottom-[34px] left-[71%] w-[min(520px,46vw)] narrow:left-1/2 narrow:w-[calc(100vw-48px)]",
   detail:

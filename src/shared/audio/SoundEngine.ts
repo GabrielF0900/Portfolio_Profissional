@@ -1,20 +1,32 @@
 import { connectAmbientPad } from "./ambient-pad";
 import { createReverbBuffer, createRumbleBuffer } from "./noise-buffers";
 import { connectSeaAmbience } from "./sea-ambience";
+import { connectServerRoomAmbience } from "./server-room-ambience";
 
 const MASTER_VOLUME = 0.9;
 const AMBIENT_VOLUME = 0.5;
-const AMBIENT_VOLUME_AT_SEA = 0.24;
 const AMBIENT_VOLUME_UNDER_SPEECH = 0.17;
 const SEA_VOLUME = 1.8;
+const SERVER_ROOM_VOLUME = 0.5;
 const SEA_VOLUME_UNDER_SPEECH = 1;
 const SILENCE = 0.0001;
+
+/** Lugares com som de fundo próprio. */
+export type Ambience = "space" | "salvador" | "datacenter";
+
+/** O som do lugar toma o espaço de parte do fundo espacial. */
+const ambientVolumes: Readonly<Record<Ambience, number>> = {
+  space: AMBIENT_VOLUME,
+  salvador: 0.24,
+  datacenter: 0.36,
+};
 
 interface AudioGraph {
   context: AudioContext;
   master: GainNode;
   ambient: GainNode;
   sea: GainNode;
+  serverRoom: GainNode;
   reverb: ConvolverNode;
   speech: GainNode;
   speechAnalyser: AnalyserNode;
@@ -38,19 +50,23 @@ function createAudioGraph(): AudioGraph {
   const sea = new GainNode(context, { gain: 0 });
   sea.connect(master);
 
+  const serverRoom = new GainNode(context, { gain: 0 });
+  serverRoom.connect(master);
+  connectServerRoomAmbience(context, serverRoom);
+
   const speech = new GainNode(context, { gain: 1.05 });
   const speechAnalyser = new AnalyserNode(context, { fftSize: 512 });
   speech.connect(speechAnalyser).connect(master);
   speech.connect(new GainNode(context, { gain: 0.1 })).connect(reverb);
 
-  return { context, master, ambient, sea, reverb, speech, speechAnalyser };
+  return { context, master, ambient, sea, serverRoom, reverb, speech, speechAnalyser };
 }
 
 /** Todo o som do site: fundo espacial, transições e a voz gravada da Nimba. */
 export class SoundEngine {
   private graph: AudioGraph | null = null;
   private isEnabled = true;
-  private isAtSea = false;
+  private ambience: Ambience = "space";
   private readonly recordings = new Map<string, AudioBuffer>();
   private currentSpeech: AudioBufferSourceNode | null = null;
   private readonly samples = new Uint8Array(512);
@@ -89,14 +105,17 @@ export class SoundEngine {
     connectSeaAmbience(graph.context, graph.sea, recording);
   }
 
-  /** O som do mar toma o lugar de parte do fundo espacial. */
-  setAtSea(isAtSea: boolean): void {
-    this.isAtSea = isAtSea;
+  /** Troca o som de fundo aos poucos, junto com a mudança de lugar. */
+  setAmbience(ambience: Ambience): void {
+    this.ambience = ambience;
     if (!this.graph) return;
-    const { sea, ambient, context } = this.graph;
+    const { sea, serverRoom, ambient, context } = this.graph;
     const now = context.currentTime;
     sea.gain.cancelScheduledValues(now);
-    sea.gain.setTargetAtTime(this.seaVolume, now, isAtSea ? 2.4 : 1.4);
+    sea.gain.setTargetAtTime(this.seaVolume, now, this.isAtSea ? 2.4 : 1.4);
+    const isInServerRoom = ambience === "datacenter";
+    const serverRoomVolume = isInServerRoom ? SERVER_ROOM_VOLUME : 0;
+    serverRoom.gain.setTargetAtTime(serverRoomVolume, now, isInServerRoom ? 6 : 1.2);
     ambient.gain.setTargetAtTime(this.ambientVolume, now, 2.4);
   }
 
@@ -225,7 +244,11 @@ export class SoundEngine {
   }
 
   private get ambientVolume(): number {
-    return this.isAtSea ? AMBIENT_VOLUME_AT_SEA : AMBIENT_VOLUME;
+    return ambientVolumes[this.ambience];
+  }
+
+  private get isAtSea(): boolean {
+    return this.ambience === "salvador";
   }
 
   private get seaVolume(): number {
