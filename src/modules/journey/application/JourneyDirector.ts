@@ -8,7 +8,7 @@ import type { PlanetId } from "@/modules/space";
 import type { TechnologyStop } from "@/modules/technologies";
 import { DEFAULT_SOUND_LEVELS, type SoundChannel } from "@/shared/audio/sound-levels";
 import type { Store } from "@/shared/state/create-store";
-import type { Timeline } from "@/shared/time/Timeline";
+import type { ScheduledAction, Timeline } from "@/shared/time/Timeline";
 import type { CameraPoseId } from "../domain/camera-pose";
 import type { SectionTour } from "../domain/section-tour";
 import {
@@ -63,6 +63,8 @@ const narrationUrls = Object.fromEntries(
 const SECTION_DEPARTURE_SECONDS = 5;
 /** Depois de fechar um detalhe, o mesmo gesto não muda de parada. */
 const DETAIL_CLOSING_SECONDS = 0.6;
+/** A fala começa na aproximação, para a parte da estrela chegar na hora em que ela se estica. */
+const BLACK_HOLE_APPROACH_SECONDS = 5.6;
 /** Do céu de São Paulo até o corredor de servidores, sem cortes. */
 const CITY_FLIGHT_SECONDS = 21;
 /** Do núcleo de luz até o espaço, pela fibra óptica. */
@@ -77,6 +79,7 @@ export class JourneyDirector {
   private readonly technologiesVisit: SectionVisit<TechnologyStop>;
   private readonly orbitalVisits: Readonly<Record<OrbitalPhase, SectionVisitControls>>;
   private departureTime: number | null = null;
+  private blackHolePresentation: ScheduledAction | null = null;
   private hasPresentedSky = false;
 
   constructor(private readonly deps: JourneyDirectorDependencies) {
@@ -419,6 +422,29 @@ export class JourneyDirector {
     sound.playTravel();
   }
 
+  /** Leva a viagem até o buraco negro, ou de volta à Terra. */
+  toggleBlackHoleVisit(): void {
+    const { store, sound, narrator, timeline } = this.deps;
+    const isAtBlackHole = !store.getState().isAtBlackHole;
+    narrator.forgetContinuation();
+    narrator.hush();
+    this.isNimbaPresent = false;
+    store.setState({ isAtBlackHole, isFollowingStation: false, chosenPlanet: null });
+    sound.playTravel();
+    if (this.blackHolePresentation) timeline.cancel(this.blackHolePresentation);
+    if (isAtBlackHole && store.getState().isNimbaEnabled) {
+      this.blackHolePresentation = timeline.after(BLACK_HOLE_APPROACH_SECONDS, () =>
+        this.presentBlackHole(),
+      );
+    }
+  }
+
+  /** Mais uma estrela para o buraco negro engolir. */
+  launchStar(): void {
+    this.deps.sound.playTravel();
+    this.deps.sky.launchStar();
+  }
+
   private arriveInSalvador(): void {
     this.surface.arriveAt("salvador");
     this.deps.store.setState({ phase: "about" });
@@ -552,6 +578,16 @@ export class JourneyDirector {
     narrator.speak("magnetic-field", () => narrator.speak("moon-phases", leave));
   }
 
+  private presentBlackHole(): void {
+    const { narrator } = this.deps;
+    this.isNimbaPresent = true;
+    narrator.speak("black-hole", () =>
+      narrator.speak("falling-star", () => {
+        this.isNimbaPresent = false;
+      }),
+    );
+  }
+
   /** Limpa o que restou da cena anterior antes de começar outra. */
   private beginScene(destination?: OrbitalPhase): void {
     const { store, timeline, narrator } = this.deps;
@@ -570,6 +606,7 @@ export class JourneyDirector {
       openDetail: null,
       chosenPlanet: null,
       isFollowingStation: false,
+      isAtBlackHole: false,
     });
     this.surface.isVeiled = false;
   }

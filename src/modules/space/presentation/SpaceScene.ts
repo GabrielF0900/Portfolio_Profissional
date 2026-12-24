@@ -1,4 +1,4 @@
-import { Scene, type Camera, type Matrix3, type Texture, type WebGLRenderer } from "three";
+import { Scene, type Camera, type CubeTexture, type Matrix3, type Texture, type WebGLRenderer } from "three";
 import { easeFactor, lerp, smootherStep } from "@/shared/math/interpolation";
 import type { FrameContext } from "@/shared/three/frame-context";
 import { toGlobePosition, type GeographicPoint } from "@/shared/three/geographic-coordinates";
@@ -73,6 +73,8 @@ export class SpaceScene {
   readonly sun: Sun;
   readonly planets: SolarSystem;
   moon: Moon | null = null;
+  /** Pronto depois de `loadSky`. */
+  nebulaeMap: CubeTexture | null = null;
   station: InternationalSpaceStation | null = null;
 
   private readonly sky = createSkyUniforms();
@@ -123,7 +125,9 @@ export class SpaceScene {
 
   /** Nebulosas, Andrômeda e Lua. */
   async loadSky(renderer: WebGLRenderer, isCompact: boolean): Promise<void> {
-    this.background.add(new DeepSky(renderer, this.sky, this.uniforms.uTime, isCompact).object);
+    const deepSky = new DeepSky(renderer, this.sky, this.uniforms.uTime, isCompact);
+    this.nebulaeMap = deepSky.nebulaeMap;
+    this.background.add(deepSky.object);
     this.moon = new Moon(
       this.uniforms,
       await loadWrappingTexture(renderer, "/textures/moon/surface.webp"),

@@ -11,6 +11,7 @@ export const SceneLabelLayer = forwardRef<SceneLabelElements>(function SceneLabe
   const sun = useRef<HTMLDivElement>(null);
   const magneticField = useRef<HTMLDivElement>(null);
   const station = useRef<HTMLDivElement>(null);
+  const eventHorizon = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({
     location: location.current!,
@@ -18,6 +19,7 @@ export const SceneLabelLayer = forwardRef<SceneLabelElements>(function SceneLabe
     sun: sun.current!,
     magneticField: magneticField.current!,
     station: station.current!,
+    eventHorizon: eventHorizon.current!,
   }));
 
   return (
@@ -32,6 +34,9 @@ export const SceneLabelLayer = forwardRef<SceneLabelElements>(function SceneLabe
       </div>
       <div ref={station} className={labelClassName}>
         Estação Espacial Internacional
+      </div>
+      <div ref={eventHorizon} className={labelClassName}>
+        Horizonte de eventos
       </div>
     </div>
   );

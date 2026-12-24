@@ -9,6 +9,8 @@ export type NarrationId =
   | "acknowledgement"
   | "magnetic-field"
   | "moon-phases"
+  | "black-hole"
+  | "falling-star"
   | "salvador-arrival"
   | "about-gabriel"
   | "cloud-vision"

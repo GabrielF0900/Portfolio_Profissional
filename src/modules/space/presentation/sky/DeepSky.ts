@@ -4,6 +4,7 @@ import {
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
+  type CubeTexture,
   type IUniform,
   type WebGLRenderer,
 } from "three";
@@ -23,6 +24,8 @@ const ANDROMEDA_COMPACT_SCALE = 0.72;
 /** Fundo do céu: nebulosas, faixa de poeira e a galáxia de Andrômeda. */
 export class DeepSky {
   readonly object = new Group();
+  /** Nebulosas em volta de toda a cena, para quem precisar do mesmo céu. */
+  readonly nebulaeMap: CubeTexture;
 
   constructor(
     renderer: WebGLRenderer,
@@ -30,13 +33,14 @@ export class DeepSky {
     time: IUniform<number>,
     isCompact: boolean,
   ) {
+    this.nebulaeMap = bakeNebulae(renderer, isCompact ? 512 : 1024);
     const nebulae = new Mesh(
       new BoxGeometry(100, 100, 100),
       new ShaderMaterial({
         ...additiveMaterialOptions,
         uniforms: {
           ...sky,
-          uNebulaeMap: { value: bakeNebulae(renderer, isCompact ? 512 : 1024) },
+          uNebulaeMap: { value: this.nebulaeMap },
         },
         vertexShader: skyLayerVertex,
         fragmentShader: nebulaeFragment,

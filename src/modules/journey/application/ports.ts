@@ -30,6 +30,8 @@ export interface JourneySound {
 export interface JourneySky {
   triggerSolarEruption: () => void;
   chooseMoonPhase: (index: number) => void;
+  /** Uma estrela se aproxima do buraco negro. */
+  launchStar: () => void;
 }
 
 /** Cenário de uma seção, com um enquadramento para cada parada. */
