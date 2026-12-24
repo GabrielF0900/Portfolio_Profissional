@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-black text-star antialiased;
+  }
+
+  body {
+    @apply font-sans text-[17px] leading-[1.55];
+  }
+
+  :focus-visible {
+    @apply rounded-sm outline outline-2 outline-offset-[5px] outline-amber;
+  }
+}
+
+@layer components {
+  /* Com a viagem em cena, o texto atrás dela sai do foco e dos leitores de tela. */
+  .is-traveling {
+    @apply overflow-hidden;
+  }
+
+  .is-traveling .text-version {
+    @apply invisible;
+  }
+
+  .text-link {
+    @apply font-semibold underline decoration-mist/60 underline-offset-4 transition-colors hover:text-amber;
+  }
+
+  .text-shadow-dark {
+    text-shadow:
+      0 0 18px #000,
+      0 0 6px #000;
+  }
+
+  /* Sombras suaves que separam os textos da cena. */
+  .caption-shade::before,
+  .panel-shade::before,
+  .header-shade::before {
+    @apply pointer-events-none absolute -z-10;
+    content: "";
+  }
+
+  .caption-shade::before {
+    inset: -46px -70px -60px;
+    background: radial-gradient(closest-side, rgb(0 2 10 / 0.62), rgb(0 2 10 / 0.34) 55%, transparent);
+  }
+
+  .panel-shade::before {
+    inset: -150px -200px -150px -260px;
+    background: radial-gradient(closest-side, rgb(1 4 14 / 0.74), rgb(1 4 14 / 0.42) 60%, transparent);
+  }
+
+  .header-shade::before {
+    @apply inset-x-0 top-0 h-[130px] bg-gradient-to-b from-black/60 to-transparent;
+  }
+}
+
+@media (max-aspect-ratio: 9/10) {
+  .panel-shade::before {
+    inset: -60px -40px -240px;
+    background: linear-gradient(transparent, rgb(1 4 14 / 0.8) 22%, rgb(1 4 14 / 0.88));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.2s !important;
+  }
+}

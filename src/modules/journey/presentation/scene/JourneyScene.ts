@@ -1,0 +1,349 @@
+import { LinearSRGBColorSpace, Scene, WebGLRenderer, type Texture } from "three";
+import { Narrator, narrations, type CaptionState } from "@/modules/guide";
+import { Nimba } from "@/modules/guide/scene";
+import { OpeningScene } from "@/modules/opening/scene";
+import { SpaceScene } from "@/modules/space/scene";
+import { SoundEngine } from "@/shared/audio/SoundEngine";
+import { smootherStep } from "@/shared/math/interpolation";
+import type { Store } from "@/shared/state/create-store";
+import type { FrameContext, Viewport } from "@/shared/three/frame-context";
+import { createNoiseTexture } from "@/shared/three/noise-texture";
+import { loadImage } from "@/shared/three/texture-loader";
+import { Timeline } from "@/shared/time/Timeline";
+import { JourneyDirector } from "../../application/JourneyDirector";
+import type { JourneyState } from "../../application/journey-state";
+import { SALVADOR } from "../../infrastructure/places-data";
+import { AdaptiveQuality } from "./AdaptiveQuality";
+import { LoadingTracker } from "./LoadingTracker";
+import { getMoonPlacement } from "./moon-placements";
+import { OrbitCamera } from "./OrbitCamera";
+import { connectPointerControls } from "./PointerControls";
+import { SceneLabels, type SceneLabelElements } from "./SceneLabels";
+
+export interface JourneySceneOptions {
+  canvas: HTMLCanvasElement;
+  labels: SceneLabelElements;
+  journey: Store<JourneyState>;
+  captions: Store<CaptionState>;
+  codeFontFamily: string;
+}
+
+const NARROW_ASPECT = 0.9;
+const COMPACT_SCREEN_SIZE = 560;
+const LONGEST_SIMULATED_FRAME = 0.05;
+const RESIZE_DELAY = 120;
+const SHADER_COMPILE_TIMEOUT = 12_000;
+/** Fonte, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta e shaders. */
+const LOADING_STEPS = 13;
+
+function readViewport(): Viewport {
+  const { innerWidth: width, innerHeight: height } = window;
+  const aspect = width / height;
+  return { width, height, aspect, isNarrow: aspect < NARROW_ASPECT };
+}
+
+function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
+  const renderer = new WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  renderer.outputColorSpace = LinearSRGBColorSpace;
+  renderer.setClearColor(0x000000, 1);
+  renderer.autoClear = false;
+  return renderer;
+}
+
+const wait = (milliseconds: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+/** Monta a cena, liga os módulos à condução da viagem e desenha cada quadro. */
+export class JourneyScene {
+  readonly director: JourneyDirector;
+  private readonly renderer: WebGLRenderer;
+  private readonly overlay = new Scene();
+  private readonly orbitCamera: OrbitCamera;
+  private readonly sound = new SoundEngine();
+  private readonly timeline = new Timeline();
+  private readonly narrator: Narrator;
+  private readonly quality: AdaptiveQuality;
+  private readonly loading: LoadingTracker;
+  private readonly prefersReducedMotion: boolean;
+  private readonly isCompact: boolean;
+  private readonly listeners = new AbortController();
+  private readonly disconnectPointer: () => void;
+  private viewport = readViewport();
+  private space: SpaceScene | null = null;
+  private opening: OpeningScene | null = null;
+  private nimba: Nimba | null = null;
+  private labels: SceneLabels | null = null;
+  private resizeTimer = 0;
+  private previousFrameTime = 0;
+  private isDisposed = false;
+  private isSoundPaused = false;
+
+  constructor(private readonly options: JourneySceneOptions) {
+    this.renderer = createRenderer(options.canvas);
+    this.prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.isCompact = Math.min(this.viewport.width, this.viewport.height) < COMPACT_SCREEN_SIZE;
+    this.loading = new LoadingTracker(LOADING_STEPS, this.prefersReducedMotion ? 0.8 : 5.2);
+    this.orbitCamera = new OrbitCamera(this.viewport, this.prefersReducedMotion);
+    this.quality = new AdaptiveQuality(
+      () => this.applySize(),
+      () => this.reduceDetail(),
+    );
+    this.narrator = new Narrator(narrations, this.sound, this.timeline, options.captions);
+    this.director = new JourneyDirector({
+      store: options.journey,
+      timeline: this.timeline,
+      narrator: this.narrator,
+      camera: this.orbitCamera,
+      sound: this.sound,
+      sky: {
+        triggerSolarEruption: () => this.space?.magneticField.erupt(),
+        chooseMoonPhase: (index) => this.space?.moon?.cycle.choosePhase(index),
+      },
+      prefersReducedMotion: this.prefersReducedMotion,
+    });
+    this.disconnectPointer = connectPointerControls({
+      canvas: options.canvas,
+      orbitCamera: this.orbitCamera,
+      canAdvance: () => options.journey.getState().phase === "welcome",
+      onAdvance: () => this.director.meetNimba(),
+    });
+    this.applySize();
+    this.listenToWindow();
+  }
+
+  /** Mostra o código assim que possível e carrega o restante enquanto ele é lido. */
+  async load(): Promise<void> {
+    const { completeStep } = this.loading;
+    await this.waitForCodeFont();
+    await completeStep();
+    const [waterMask, nightLights] = await Promise.all([
+      loadImage("/textures/earth/water-mask.webp"),
+      loadImage("/textures/earth/night-lights.webp"),
+    ]);
+    await completeStep();
+    const noise = await createNoiseTexture(
+      this.renderer,
+      this.isCompact ? 256 : 512,
+      completeStep,
+    );
+    if (this.isDisposed) return;
+
+    const space = this.createScenes(noise, { waterMask, nightLights });
+    await completeStep();
+    requestAnimationFrame(this.startLoop);
+
+    await space.loadSky(this.renderer, this.isCompact);
+    await completeStep();
+    await space.loadPlanet(this.renderer, completeStep);
+    await this.compileShaders(space);
+    await completeStep();
+  }
+
+  dispose(): void {
+    this.isDisposed = true;
+    this.listeners.abort();
+    this.disconnectPointer();
+    this.sound.dispose();
+    this.renderer.dispose();
+  }
+
+  playTap(): void {
+    this.sound.playTap();
+  }
+
+  private createScenes(
+    noise: Texture,
+    planetMaps: { waterMask: HTMLImageElement; nightLights: HTMLImageElement },
+  ): SpaceScene {
+    const space = new SpaceScene(noise, this.isCompact, SALVADOR);
+    space.magneticField.onEruption = () => this.sound.playSolarEruption();
+    const opening = new OpeningScene({
+      spaceUniforms: { ...space.uniforms },
+      planetMaps,
+      viewport: this.viewport,
+      codeFontFamily: this.options.codeFontFamily,
+      isCompact: this.isCompact,
+    });
+    space.foreground.add(opening.particles.object, opening.namePlate.object);
+    this.nimba = new Nimba(space.uniforms.uTime, this.isCompact);
+    this.overlay.add(this.nimba.object);
+
+    this.labels = new SceneLabels(this.options.labels, space);
+    this.opening = opening;
+    this.space = space;
+    return space;
+  }
+
+  /** Sem a fonte, o código aparece na fonte monoespaçada do sistema. */
+  private async waitForCodeFont(): Promise<void> {
+    const font = document.fonts.load(`500 16px ${this.options.codeFontFamily}`);
+    await Promise.race([font.catch(() => undefined), wait(1500)]);
+  }
+
+  /** Uma placa de vídeo lenta não segura a abertura além do tempo máximo. */
+  private async compileShaders(space: SpaceScene): Promise<void> {
+    const { camera } = this.orbitCamera;
+    const compilation = Promise.all([
+      this.renderer.compileAsync(space.background, camera),
+      this.renderer.compileAsync(space.foreground, camera),
+      this.renderer.compileAsync(this.overlay, camera),
+    ]);
+    await Promise.race([compilation, wait(SHADER_COMPILE_TIMEOUT)]);
+  }
+
+  private startLoop = (time: number): void => {
+    this.previousFrameTime = time;
+    this.renderFrame(time);
+  };
+
+  private renderFrame = (time: number): void => {
+    if (this.isDisposed) return;
+    requestAnimationFrame(this.renderFrame);
+    const frameSeconds = (time - this.previousFrameTime) / 1000;
+    this.previousFrameTime = time;
+    if (this.isPaused) return;
+
+    this.update(Math.min(LONGEST_SIMULATED_FRAME, frameSeconds));
+    this.draw();
+    if (this.options.journey.getState().hasDeparted) this.quality.measure(frameSeconds);
+  };
+
+  private update(deltaSeconds: number): void {
+    this.timeline.advance(deltaSeconds);
+    this.narrator.update();
+    this.orbitCamera.update(deltaSeconds);
+
+    const frame: FrameContext = {
+      deltaSeconds,
+      camera: this.orbitCamera.camera,
+      viewport: this.viewport,
+      pixelScale: this.pixelScale,
+      prefersReducedMotion: this.prefersReducedMotion,
+    };
+    this.updateOpening(frame);
+    this.updateSpace(frame);
+    this.updateNimba(frame);
+  }
+
+  private updateOpening(frame: FrameContext): void {
+    const { journey } = this.options;
+    const { secondsSinceDeparture } = this.director;
+    const loadingProgress =
+      secondsSinceDeparture === null ? this.loading.update(frame.deltaSeconds) : 1;
+    this.opening?.update(
+      frame,
+      { loadingProgress, secondsSinceDeparture },
+      this.orbitCamera.centerOffset,
+    );
+    journey.setState({
+      loadingPercentage: Math.round(loadingProgress * 100),
+      isReady: this.opening?.isNameFormed ?? false,
+    });
+  }
+
+  private updateSpace(frame: FrameContext): void {
+    const { space, orbitCamera } = this;
+    if (!space) return;
+    const { phase } = this.options.journey.getState();
+    const seconds = this.director.secondsSinceDeparture ?? -Infinity;
+    const planetVisibility = this.prefersReducedMotion
+      ? smootherStep((seconds - 0.2) / 0.6)
+      : smootherStep((seconds - 3.5) / 2.6);
+    const hasPlanetFormed = planetVisibility > 0.95;
+    const showsLocation = phase === "salvador" && orbitCamera.flightCompletion > 0.45;
+    const isMoonInView = hasPlanetFormed && orbitCamera.flightCompletion > 0.55;
+
+    space.update(frame, {
+      planetVisibility,
+      starsIntensity: smootherStep(seconds / 3),
+      skyIntensity: smootherStep((seconds - 1.2) / 4.5),
+      sun: orbitCamera.sunPosition,
+      skyRotation: orbitCamera.skyRotation,
+      verticalShift: -orbitCamera.centerOffset.y,
+      showsComets: phase !== "salvador" && planetVisibility > 0.6,
+      satellitesOpacity: planetVisibility > 0.6 ? (phase === "salvador" ? 0.75 : 1) : 0,
+      showsLocation,
+      isFlying: hasPlanetFormed,
+      isExploring: phase === "exploring" && orbitCamera.flightCompletion > 0.6,
+      moonPlacement: isMoonInView ? getMoonPlacement(phase, frame.viewport.isNarrow) : null,
+    });
+    this.labels?.update(frame, showsLocation);
+    if (space.moon) {
+      this.options.journey.setState({ moonPhaseIndex: space.moon.cycle.phaseIndex });
+    }
+  }
+
+  private updateNimba(frame: FrameContext): void {
+    const { phase } = this.options.journey.getState();
+    this.nimba?.update(frame, {
+      isPresent: this.director.isNimbaPresent,
+      isInCorner: phase === "exploring" || phase === "salvador",
+      shape: this.director.nimbaShape,
+      voiceLevel: this.narrator.voiceLevel,
+    });
+  }
+
+  private draw(): void {
+    const { renderer, space, overlay, nimba } = this;
+    if (!space) return;
+    const { camera } = this.orbitCamera;
+    renderer.clear();
+    if (space.background.visible) renderer.render(space.background, camera);
+    renderer.render(space.foreground, camera);
+    if (!nimba?.object.visible) return;
+    renderer.clearDepth();
+    renderer.render(overlay, camera);
+  }
+
+  private get pixelScale(): number {
+    const scale = (this.viewport.height * this.quality.pixelRatio) / 900;
+    return Math.max(0.8, scale) * (this.isCompact ? 0.9 : 1);
+  }
+
+  private applySize(): void {
+    this.renderer.setPixelRatio(this.quality.pixelRatio);
+    this.renderer.setSize(this.viewport.width, this.viewport.height, false);
+  }
+
+  private reduceDetail(): void {
+    this.space?.reduceDetail();
+    this.nimba?.reduceDetail();
+  }
+
+  private get isPaused(): boolean {
+    return document.hidden || this.options.journey.getState().textVersionSection !== null;
+  }
+
+  /** O som para junto com a cena quando a aba fica escondida ou o texto é aberto. */
+  private syncSoundWithPage = (): void => {
+    if (this.isPaused === this.isSoundPaused) return;
+    this.isSoundPaused = this.isPaused;
+    this.sound.setPaused(this.isPaused);
+  };
+
+  private listenToWindow(): void {
+    const { signal } = this.listeners;
+    window.addEventListener(
+      "resize",
+      () => {
+        window.clearTimeout(this.resizeTimer);
+        this.resizeTimer = window.setTimeout(() => this.resize(), RESIZE_DELAY);
+      },
+      { signal },
+    );
+    document.addEventListener("visibilitychange", this.syncSoundWithPage, { signal });
+    signal.addEventListener("abort", this.options.journey.subscribe(this.syncSoundWithPage));
+  }
+
+  private resize(): void {
+    if (this.isDisposed) return;
+    this.viewport = readViewport();
+    this.orbitCamera.resize(this.viewport);
+    if (!this.options.journey.getState().hasDeparted) this.opening?.resize(this.viewport);
+    this.applySize();
+  }
+}

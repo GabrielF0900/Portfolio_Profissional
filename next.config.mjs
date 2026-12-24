@@ -2,16 +2,27 @@
 const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
-    remotePatterns: [
+    remotePatterns: [{ protocol: "https", hostname: "raw.githubusercontent.com" }],
+  },
+  /* endereços da versão anterior que podem ter sido compartilhados */
+  async redirects() {
+    return [
       {
-        protocol: "https",
-        hostname: "raw.githubusercontent.com",
+        source: "/CV_GabrielFalcaoDaCruzBackend.pdf",
+        destination: "/documents/curriculo-gabriel-falcao.pdf",
+        permanent: true,
       },
       {
-        protocol: "https",
-        hostname: "cdn.simpleicons.org",
+        source: "/favicon-gabriel.svg",
+        destination: "/icons/favicon-gabriel.svg",
+        permanent: true,
       },
-    ],
+    ];
+  },
+  /* os shaders ficam em arquivos .glsl e são importados como texto */
+  webpack(config) {
+    config.module.rules.push({ test: /\.glsl$/, type: "asset/source" });
+    return config;
   },
 };
 

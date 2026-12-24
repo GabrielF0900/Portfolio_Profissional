@@ -1,0 +1,19 @@
+import type { MoonPlacement } from "@/modules/space/scene";
+import type { JourneyPhase } from "../../application/journey-state";
+
+interface ResponsivePlacement {
+  wide: MoonPlacement | null;
+  narrow: MoonPlacement | null;
+}
+
+const placements: Partial<Record<JourneyPhase, ResponsivePlacement>> = {
+  welcome: { wide: { x: -0.3, y: -0.6, radius: 0.15, fixedPhase: 1 }, narrow: null },
+  exploring: {
+    wide: { x: -0.72, y: -0.3, radius: 0.2 },
+    narrow: { x: -0.24, y: 0.735, radius: 0.08 },
+  },
+};
+
+export function getMoonPlacement(phase: JourneyPhase, isNarrow: boolean): MoonPlacement | null {
+  return placements[phase]?.[isNarrow ? "narrow" : "wide"] ?? null;
+}

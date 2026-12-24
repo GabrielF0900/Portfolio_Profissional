@@ -1,0 +1,48 @@
+import { useEffect, useRef, useState } from "react";
+import { initialCaptionState, type CaptionState } from "@/modules/guide";
+import { createStore } from "@/shared/state/create-store";
+import { initialJourneyState, type JourneyState } from "../application/journey-state";
+import type { JourneyScene } from "./scene/JourneyScene";
+import type { SceneLabelElements } from "./scene/SceneLabels";
+
+/** Cria a cena 3D uma vez. O Three.js só é baixado aqui, depois que a página já apareceu. */
+export function useJourneyScene() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const labelsRef = useRef<SceneLabelElements>(null);
+  const sceneRef = useRef<JourneyScene | null>(null);
+  const [journey] = useState(() => createStore<JourneyState>(initialJourneyState));
+  const [captions] = useState(() => createStore<CaptionState>(initialCaptionState));
+
+  useEffect(() => {
+    let isActive = true;
+
+    const showTextVersion = (error: unknown) => {
+      console.error(error);
+      if (!isActive) return;
+      journey.setState({
+        textVersionSection: "inicio",
+        loadingError: "Este navegador não abriu a cena 3D. Aqui está o portfólio completo em texto.",
+      });
+    };
+
+    const createScene = async () => {
+      const { JourneyScene } = await import("./scene/JourneyScene");
+      const canvas = canvasRef.current;
+      const labels = labelsRef.current;
+      if (!isActive || !canvas || !labels) return;
+      const codeFontFamily = getComputedStyle(canvas).getPropertyValue("--font-code");
+      const scene = new JourneyScene({ canvas, labels, journey, captions, codeFontFamily });
+      sceneRef.current = scene;
+      await scene.load();
+    };
+
+    createScene().catch(showTextVersion);
+    return () => {
+      isActive = false;
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+    };
+  }, [journey, captions]);
+
+  return { canvasRef, labelsRef, sceneRef, journey, captions };
+}

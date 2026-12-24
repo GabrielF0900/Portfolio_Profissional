@@ -7,7 +7,7 @@
   },
   "headers": [
     {
-      "source": "/favicon-gabriel.svg",
+      "source": "/icons/favicon-gabriel.svg",
       "headers": [
         {
           "key": "Cache-Control",

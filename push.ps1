@@ -37,7 +37,7 @@ $monthPT = $monthMap[$month]
 $content = "// Data da ultima atualizacao do portfolio`r`n// Atualizada automaticamente antes de cada push`r`n`r`nexport const LAST_UPDATE = {`r`n  dia: $day,`r`n  mes: `"$monthPT`",`r`n  ano: $year,`r`n  hora: $hour,`r`n  minuto: $minute,`r`n};`r`n`r`nexport function getLastUpdateFormatted(): string {`r`n  const { dia, mes, ano, hora, minuto } = LAST_UPDATE;`r`n  const horaFormatada = String(hora).padStart(2, `"0`");`r`n  const minutoFormatado = String(minuto).padStart(2, `"0`");`r`n  return \`\`+\""$"'"+"\$"+"{dia} de "+"\$"+"{mes} de "+"\$"+"{ano}, "+"\$"+"{horaFormatada}:"+"\$"+"{minutoFormatado}`\`;`r`n}"
 
 # Escreve o arquivo
-$filePath = "src/constants/lastUpdate.ts"
+$filePath = "src/shared/site/last-update.ts"
 Set-Content -Path $filePath -Value $content -Encoding UTF8 -Force
 
 $hourFormatted = $hour.ToString("00")

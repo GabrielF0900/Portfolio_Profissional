@@ -1,0 +1,48 @@
+import type { CameraPose, CameraPoseId, ResponsiveCameraPose } from "../domain/camera-pose";
+
+function createPose(wide: CameraPose, narrowChanges: Partial<CameraPose> = {}): ResponsiveCameraPose {
+  return { wide, narrow: { ...wide, ...narrowChanges } };
+}
+
+export const cameraPosesData: Readonly<Record<CameraPoseId, ResponsiveCameraPose>> = {
+  name: createPose({
+    latitude: -6, longitude: -64, distance: 7.5, tilt: 0,
+    offsetX: 0, offsetY: 0, skyX: -0.5, skyY: 0.1,
+    sunLongitude: 62, sunLatitude: 24,
+  }),
+  welcome: createPose(
+    {
+      latitude: -9, longitude: -62, distance: 3.45, tilt: 0,
+      offsetX: 0.42, offsetY: -0.06, skyX: -0.14, skyY: 0.6,
+      sunLongitude: 80, sunLatitude: 20,
+    },
+    { distance: 5.3, offsetX: 0, offsetY: -0.47, skyX: 0.35, skyY: 0.02 },
+  ),
+  introduction: createPose(
+    {
+      latitude: -4, longitude: -56, distance: 2.5, tilt: 0,
+      offsetX: -0.74, offsetY: -0.3, skyX: 0.86, skyY: -0.47,
+      sunLongitude: 86, sunLatitude: 24,
+    },
+    { latitude: -14, distance: 4.2, offsetX: 0, offsetY: -1, skyX: -0.42, skyY: 0.74 },
+  ),
+  exploring: createPose(
+    {
+      latitude: -8, longitude: -46, distance: 5.7, tilt: 0,
+      offsetX: 0, offsetY: 0.2, skyX: -0.64, skyY: 0.3,
+      sunLongitude: 74, sunLatitude: 20,
+    },
+    { distance: 8.4, offsetY: 0.17, skyX: -0.2, skyY: 0.72 },
+  ),
+  salvador: createPose(
+    {
+      latitude: -31, longitude: -42.5, distance: 1.52, tilt: 29,
+      offsetX: 0.36, offsetY: -0.12, skyX: 0.16, skyY: 0.7,
+      sunLongitude: 101, sunLatitude: 30,
+    },
+    {
+      latitude: -33, longitude: -39, distance: 1.66, tilt: 25,
+      offsetX: 0.02, offsetY: -0.3, skyX: 0.3, skyY: 0.78,
+    },
+  ),
+};

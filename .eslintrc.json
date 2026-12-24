@@ -1,3 +1,62 @@
 {
-  "extends": ["next/core-web-vitals"]
+  "extends": ["next/core-web-vitals"],
+  "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/modules/*/*", "!@/modules/*/scene"],
+                "message": "Use a entrada pública do módulo: index.ts ou scene.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": [{ "group": ["@/modules/*"], "message": "A base compartilhada não conhece os módulos." }] }
+        ]
+      }
+    },
+    {
+      "files": ["src/modules/*/domain/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["react", "next/*", "three", "**/application/**", "**/infrastructure/**", "**/presentation/**"],
+                "message": "O domínio não depende de bibliotecas de interface nem das outras camadas."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/modules/*/application/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["react", "next/*", "three", "**/infrastructure/**", "**/presentation/**", "@/modules/*/*"],
+                "message": "A aplicação só depende do domínio e da entrada pública de outros módulos."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }
