@@ -94,7 +94,7 @@ export function getLastUpdateFormatted(): string {
 `;
 
 // Escreve o arquivo
-const filePath = path.join(__dirname, "src", "constants", "lastUpdate.ts");
+const filePath = path.join(__dirname, "src", "shared", "site", "last-update.ts");
 fs.writeFileSync(filePath, content, "utf8");
 
 console.log(
@@ -104,7 +104,7 @@ console.log(
 try {
   // Adiciona o arquivo
   console.log("📝 Adicionando arquivo...");
-  execFileSync("git", ["add", "src/constants/lastUpdate.ts"], {
+  execFileSync("git", ["add", "src/shared/site/last-update.ts"], {
     stdio: "inherit",
   });
 
