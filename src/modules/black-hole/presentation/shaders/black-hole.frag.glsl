@@ -105,7 +105,7 @@ void main() {
   /* anel de fotons e o clarao do gas em volta da sombra */
   float gap = abs(impact - CRITICAL_IMPACT);
   float ring = max(0.022, pixel * 1.1);
-  color += vec3(1.0, 0.66, 0.36) * (exp(-gap * gap / (ring * ring)) * 0.9 * min(1.0, 0.03 / ring) + exp(-gap * 9.0) * 0.16) * step(0.0, facing);
+  color += vec3(1.0, 0.66, 0.36) * (exp(-gap * gap / (ring * ring)) * 0.9 * min(1.0, 0.03 / ring) + exp(-gap * 9.0) * 0.16) * step(0.0, facing) * clear;
   color += vec3(1.0, 0.42, 0.14) * exp(-max(impact - CRITICAL_IMPACT, 0.0) * 0.3) * smoothstep(1.6, 3.4, impact) * 0.05 * (1.0 + uFlare);
   color = 1.0 - exp(-color * 1.25);
   color = max(mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.12), 0.0);
