@@ -24,7 +24,8 @@ src/
     guide/             Nimba: falas, legendas e forma
     space/             planeta, céu, Lua, Sol, cometas e satélites
     about/             seção Sobre: textos e a cena de Salvador, com o Farol da Barra
-    experience/  certifications/  projects/  technologies/  contact/
+    experience/        seção Experiência: textos, rota de luz e estações em órbita
+    certifications/  projects/  technologies/  contact/
   shared/              peças sem regra de negócio: áudio, estado, matemática, 3D e interface
 ```
 
