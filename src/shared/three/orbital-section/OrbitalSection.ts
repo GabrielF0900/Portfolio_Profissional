@@ -21,7 +21,7 @@ interface OrbitalSectionPlan<StopId extends string> {
   stationStart: number;
 }
 
-/** Seção que acontece em volta do planeta: uma visão geral e uma estação para cada parada. */
+/** Seção em volta do planeta: uma visão geral e, em cada parada seguinte, uma estação ou só o céu. */
 export abstract class OrbitalSection<StopId extends string = string> {
   readonly object = new Group();
   protected readonly context: StationContext;
@@ -61,7 +61,7 @@ export abstract class OrbitalSection<StopId extends string = string> {
   /** Objetos que abrem um detalhe na parada atual. */
   get detailTargets(): readonly DetailTarget[] {
     if (!this.isVisiting || this.stopIndex === 0) return [];
-    return this.stations[this.stopIndex - 1].detailTargets;
+    return this.stations[this.stopIndex - 1]?.detailTargets ?? [];
   }
 
   enter(stop: StopId, seconds: number): void {

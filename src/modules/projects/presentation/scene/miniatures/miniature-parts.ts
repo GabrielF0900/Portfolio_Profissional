@@ -7,7 +7,7 @@ import {
   sphere,
   tube,
   type Point3,
-} from "../parts/solid-shapes";
+} from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "./miniature-colors";
 
 const QUARTER_TURN = Math.PI / 2;

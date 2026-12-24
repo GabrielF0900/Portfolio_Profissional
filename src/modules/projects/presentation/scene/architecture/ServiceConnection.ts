@@ -11,7 +11,7 @@ import { lerp } from "@/shared/math/interpolation";
 import { additiveMaterialOptions } from "@/shared/three/additive-material-options";
 import type { StationContext } from "@/shared/three/station/station-context";
 import type { ArchitectureColor, PlatformPoint } from "../../../domain/project-architecture";
-import lightTubeVertex from "../shaders/light-tube.vert.glsl";
+import lightTubeVertex from "@/shared/three/station/shaders/light-tube.vert.glsl";
 import { architectureColors } from "./architecture-colors";
 import connectionFragment from "./shaders/connection.frag.glsl";
 import controlConnection from "./shaders/control-connection.chunk.glsl";

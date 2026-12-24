@@ -28,6 +28,7 @@ src/
     certifications/    seção Certificações: credenciais, satélites em órbita e telescópio
     projects/          seção Projetos: arquiteturas em funcionamento, índice e miniaturas 3D
     technologies/      seção Tecnologias e Skills: chegada a São Paulo, datacenter, racks e núcleo de skills
+    contact/          seção Contato: planeta conectado, quatro caminhos em 3D e despedida
     contact/
   shared/              peças sem regra de negócio: áudio, estado, matemática, 3D e interface
                        (`three/reduced-resolution` calcula o planeta em menos pontos e devolve a nitidez)

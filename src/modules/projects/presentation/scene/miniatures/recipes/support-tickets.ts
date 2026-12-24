@@ -1,5 +1,5 @@
 import { lerp } from "@/shared/math/interpolation";
-import { ring, roundedBox, sphere, tube } from "../../parts/solid-shapes";
+import { ring, roundedBox, sphere, tube } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import type { MiniatureRecipe } from "../miniature-recipe";
 import { fadeAtEnds, getCycleProgress, setScale } from "../motion";

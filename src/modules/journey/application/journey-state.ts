@@ -2,7 +2,7 @@ import type { NameOriginStep } from "@/modules/guide";
 import type { SectionId } from "../domain/journey-section";
 
 /** Seções que acontecem em volta do planeta, na ordem da viagem. */
-export const orbitalPhases = ["experience", "certifications", "projects"] as const;
+export const orbitalPhases = ["experience", "certifications", "projects", "contact"] as const;
 
 export type OrbitalPhase = (typeof orbitalPhases)[number];
 
@@ -16,14 +16,21 @@ export type JourneyPhase =
   | "about"
   | "sao-paulo"
   | "technologies"
+  | "fiber-flight"
   | OrbitalPhase;
 
 export function isOrbitalPhase(phase: JourneyPhase): phase is OrbitalPhase {
   return (orbitalPhases as readonly JourneyPhase[]).includes(phase);
 }
 
-/** Fases da ida até a superfície e das seções que acontecem nela. */
-const surfacePhases: readonly JourneyPhase[] = ["salvador", "about", "sao-paulo", "technologies"];
+/** Fases da ida até a superfície, das seções que acontecem nela e da volta pela fibra óptica. */
+const surfacePhases: readonly JourneyPhase[] = [
+  "salvador",
+  "about",
+  "sao-paulo",
+  "technologies",
+  "fiber-flight",
+];
 
 /** Fases em que a Nimba fica no canto da tela, sem conduzir a cena sozinha. */
 export function hasNimbaInCorner(phase: JourneyPhase): boolean {
@@ -60,6 +67,7 @@ export interface JourneyState {
   isSoundEnabled: boolean;
   canSkipIntroduction: boolean;
   canSkipArrival: boolean;
+  canSkipLaunch: boolean;
   nameOriginStep: NameOriginStep | null;
   moonPhaseIndex: number;
   /** Parada da seção em visita, ou null fora das seções. */
@@ -84,6 +92,7 @@ export const initialJourneyState: JourneyState = {
   isSoundEnabled: true,
   canSkipIntroduction: false,
   canSkipArrival: false,
+  canSkipLaunch: false,
   nameOriginStep: null,
   moonPhaseIndex: 1,
   stopIndex: null,

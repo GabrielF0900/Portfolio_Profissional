@@ -1,5 +1,5 @@
 import type { ColoredPart } from "@/shared/three/merge-colored-geometries";
-import { cone, cylinder, ring, roundedBox, sphere } from "../../parts/solid-shapes";
+import { cone, cylinder, ring, roundedBox, sphere } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import type { MiniatureRecipe } from "../miniature-recipe";
 import { EasedValue } from "../motion";

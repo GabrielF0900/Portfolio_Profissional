@@ -1,5 +1,6 @@
 import type { AboutStop } from "@/modules/about";
 import type { CertificationStop } from "@/modules/certifications";
+import type { ContactStop } from "@/modules/contact";
 import type { ExperienceStop } from "@/modules/experience";
 import { narrations, type NarrationId, type Narrator, type NimbaShape } from "@/modules/guide";
 import type { ProjectStop } from "@/modules/projects";
@@ -18,6 +19,7 @@ import {
   type OrbitalPhase,
 } from "./journey-state";
 import type {
+  ContactStage,
   DatacenterStage,
   JourneyCamera,
   JourneySky,
@@ -43,6 +45,8 @@ export interface JourneyDirectorDependencies {
   certificationsTour: SectionTour<CertificationStop, NarrationId>;
   projects: OrbitalStage<ProjectStop>;
   projectsTour: SectionTour<ProjectStop, NarrationId>;
+  contact: ContactStage<ContactStop>;
+  contactTour: SectionTour<ContactStop, NarrationId>;
   datacenter: DatacenterStage<TechnologyStop>;
   technologiesTour: SectionTour<TechnologyStop, NarrationId>;
   prefersReducedMotion: boolean;
@@ -59,6 +63,8 @@ const SECTION_DEPARTURE_SECONDS = 5;
 const DETAIL_CLOSING_SECONDS = 0.6;
 /** Do céu de São Paulo até o corredor de servidores, sem cortes. */
 const CITY_FLIGHT_SECONDS = 21;
+/** Do núcleo de luz até o espaço, pela fibra óptica. */
+const FIBER_FLIGHT_SECONDS = 17;
 
 /** Conduz a viagem: decide o que acontece, em que ordem e quando. */
 export class JourneyDirector {
@@ -107,9 +113,14 @@ export class JourneyDirector {
         },
         deps,
       ),
+      contact: new SectionVisit({ tour: deps.contactTour, stage: deps.contact }, deps),
     };
     this.technologiesVisit = new SectionVisit(
-      { tour: deps.technologiesTour, stage: datacenter },
+      {
+        tour: deps.technologiesTour,
+        stage: datacenter,
+        onComplete: () => this.startContact(),
+      },
       deps,
     );
   }
@@ -121,6 +132,13 @@ export class JourneyDirector {
   /** Nuvens cobrem a tela enquanto a cena muda. */
   get isVeiled(): boolean {
     return this.surface.isVeiled;
+  }
+
+  /** Última parada da viagem, com o nome nas estrelas e a Nimba no centro. */
+  get isAtFarewell(): boolean {
+    const { store, contactTour } = this.deps;
+    const { phase, stopIndex } = store.getState();
+    return phase === "contact" && stopIndex === contactTour.stops.length - 1;
   }
 
   /** Visita da seção em cena, ou null fora das seções. */
@@ -225,6 +243,18 @@ export class JourneyDirector {
     visit.begin();
   }
 
+  /** Do datacenter, a viagem até o Contato segue pela fibra óptica, junto com os dados. */
+  startContact(): void {
+    const { phase } = this.deps.store.getState();
+    const canLaunch =
+      phase === "technologies" &&
+      !this.surface.isLeaving &&
+      this.deps.datacenter.isArrivalReady &&
+      !this.deps.prefersReducedMotion;
+    if (canLaunch) this.travelThroughFiber();
+    else this.startOrbitalSection("contact");
+  }
+
   /** Do espaço até o datacenter: São Paulo vista do alto, a cidade, o prédio e a recepção. */
   startTechnologies(): void {
     const { store, timeline, narrator, prefersReducedMotion } = this.deps;
@@ -262,6 +292,13 @@ export class JourneyDirector {
     narrator.forgetContinuation();
     narrator.hush();
     this.skipToCorridor(1.1);
+  }
+
+  /** Vai direto do datacenter para o espaço. */
+  skipLaunch(): void {
+    if (!this.deps.store.getState().canSkipLaunch) return;
+    this.deps.sound.playTap();
+    this.endLaunch();
   }
 
   exploreFreely(): void {
@@ -367,6 +404,30 @@ export class JourneyDirector {
     timeline.after(CITY_FLIGHT_SECONDS - 1.2, () => this.beginTechnologiesVisit());
   }
 
+  private travelThroughFiber(): void {
+    const { store, timeline, narrator, sound, datacenter, contact } = this.deps;
+    this.beginScene();
+    store.setState({ phase: "fiber-flight" });
+    datacenter.launch(FIBER_FLIGHT_SECONDS);
+    sound.playFiberFlight();
+    this.surface.leaveByLaunch(FIBER_FLIGHT_SECONDS, () => {
+      contact.lightLaunchTrail();
+      this.startOrbitalSection("contact");
+    });
+    timeline.after(0.8, () => store.setState({ canSkipLaunch: true }));
+    timeline.after(3.7, () => {
+      if (store.getState().isNimbaEnabled) narrator.speak("light-through-fiber");
+    });
+    timeline.after(5.5, () => sound.setAmbience("space"));
+    timeline.after(7, () => sound.playTravel());
+  }
+
+  /** Interrompe a viagem pela fibra. O destino combinado continua valendo. */
+  private endLaunch(): void {
+    this.beginScene();
+    this.surface.skipLaunch();
+  }
+
   private skipToCorridor(seconds: number): void {
     this.deps.store.setState({ canSkipArrival: false });
     this.coverWithClouds();
@@ -394,6 +455,7 @@ export class JourneyDirector {
     if (!surface.isOnSurface) return false;
     if (surface.isLeaving) {
       surface.redirect(continueJourney);
+      if (surface.isLaunching) this.endLaunch();
       return true;
     }
     this.beginScene();
@@ -464,6 +526,7 @@ export class JourneyDirector {
       panel: null,
       canSkipIntroduction: false,
       canSkipArrival: false,
+      canSkipLaunch: false,
       nameOriginStep: null,
       stopIndex: null,
       openDetail: null,

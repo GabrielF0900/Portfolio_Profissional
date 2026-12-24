@@ -1,5 +1,5 @@
 import { clamp, smootherStep } from "@/shared/math/interpolation";
-import { plate, roundedBox, sphere } from "../../parts/solid-shapes";
+import { plate, roundedBox, sphere } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { createCheckMark, createServer, drawShieldOutline } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

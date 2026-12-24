@@ -64,7 +64,7 @@ export class SectionVisit<StopId extends string> implements SectionVisitControls
     const { stage, tour } = this.plan;
     if (!tour.stops[index]) return;
     const { timeline, narrator, sound } = this.deps;
-    const pacing = this.getPacing(tour.pacing.betweenStops);
+    const pacing = this.getPacing(tour.stops[index].pacing ?? tour.pacing.betweenStops);
     timeline.clear();
     narrator.forgetContinuation();
     narrator.hush();

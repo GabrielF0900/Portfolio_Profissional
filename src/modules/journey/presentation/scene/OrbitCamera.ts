@@ -28,7 +28,6 @@ const IDLE_DRIFT: Readonly<Record<CameraPoseId, number>> = {
 const NEAR_SURFACE_DISTANCE = 1.1;
 const LOWEST_DISTANCE = 0.994;
 const SECTION_NEAR_PLANE = 0.004;
-const SECTION_SUN_LATITUDE = 8;
 
 /** Giro dado pela pessoa em cima do enquadramento. */
 interface ManualRotation {
@@ -119,8 +118,8 @@ export class OrbitCamera implements JourneyCamera {
     const manualLongitude = this.poseId === "exploring" ? 0 : this.manual.longitude;
     const longitude = this.pose.longitude + manualLongitude + this.pose.sunLongitude;
     return this.sectionViews.reduce<GeographicPoint>(
-      (sun, { presence, sunLongitude }) => ({
-        latitude: lerp(sun.latitude, SECTION_SUN_LATITUDE, presence),
+      (sun, { presence, sunLatitude, sunLongitude }) => ({
+        latitude: lerp(sun.latitude, sunLatitude, presence),
         longitude: sun.longitude + normalizeAngle(sunLongitude - sun.longitude) * presence,
       }),
       { latitude: this.pose.sunLatitude, longitude },

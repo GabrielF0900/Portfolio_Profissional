@@ -1,5 +1,5 @@
 import { lerp } from "@/shared/math/interpolation";
-import { cylinder, roundedBox, sphere } from "../../parts/solid-shapes";
+import { cylinder, roundedBox, sphere } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { createCheckMark, createPackage } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

@@ -10,6 +10,7 @@ export interface SectionCameraView {
   readonly sky: Readonly<{ x: number; y: number }>;
   /** Longitude do Sol, em graus, que mantém a cena na luz certa. */
   readonly sunLongitude: number;
+  readonly sunLatitude: number;
   /** De 0, câmera do planeta, a 1, câmera da seção. */
   readonly presence: number;
 }

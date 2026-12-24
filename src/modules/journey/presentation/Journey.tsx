@@ -8,6 +8,7 @@ import {
   certificationStops,
   CertificationStopPanels,
 } from "@/modules/certifications";
+import { contactDetails, contactStops, ContactStopPanels } from "@/modules/contact";
 import {
   ExperienceDetailSheets,
   experienceDetails,
@@ -36,6 +37,7 @@ import type { JourneySection, SectionId } from "../domain/journey-section";
 import type { SectionTour } from "../domain/section-tour";
 import { aboutTourData } from "../infrastructure/about-tour-data";
 import { certificationsTourData } from "../infrastructure/certifications-tour-data";
+import { contactTourData } from "../infrastructure/contact-tour-data";
 import { experienceTourData } from "../infrastructure/experience-tour-data";
 import { projectsTourData } from "../infrastructure/projects-tour-data";
 import { technologiesTourData } from "../infrastructure/technologies-tour-data";
@@ -59,12 +61,14 @@ const tours: Partial<Record<JourneyPhase, SectionTour>> = {
   certifications: certificationsTourData,
   projects: projectsTourData,
   technologies: technologiesTourData,
+  contact: contactTourData,
 };
 const sceneDetails = [
   ...experienceDetails,
   ...certificationDetails,
   ...projectDetails,
   ...technologyDetails,
+  ...contactDetails,
 ];
 
 function getCaptionPlacement(phase: JourneyPhase, isDetailOpen: boolean): CaptionPlacement {
@@ -110,10 +114,6 @@ export function Journey({ children }: { children: ReactNode }) {
     sceneRef.current?.director.exploreFreely();
   };
   const selectSection = (section: JourneySection) => {
-    if (!section.hasScene) {
-      openTextVersion(section.id);
-      return;
-    }
     setMenuOpen(false);
     const director = sceneRef.current?.director;
     if (section.id === "inicio") director?.restart();
@@ -121,6 +121,7 @@ export function Journey({ children }: { children: ReactNode }) {
     else if (section.id === "certificacoes") director?.startOrbitalSection("certifications");
     else if (section.id === "projetos") director?.startOrbitalSection("projects");
     else if (section.id === "tecnologias") director?.startTechnologies();
+    else if (section.id === "contato") director?.startContact();
     else startTour();
   };
   const openDetailFrom = (id: string, { currentTarget }: MouseEvent<HTMLElement>) =>
@@ -196,6 +197,7 @@ export function Journey({ children }: { children: ReactNode }) {
             buttonsRef={hotspotsRef}
             onFocusDetail={(id) => sceneRef.current?.focusDetail(id)}
             onOpenDetail={openDetailFrom}
+            onFollowLink={() => sceneRef.current?.playTap()}
           />
           <JourneyHeader
             isVisible={state.isHeaderVisible}
@@ -233,6 +235,11 @@ export function Journey({ children }: { children: ReactNode }) {
             label="Pular chegada"
             isVisible={state.canSkipArrival}
             onSkip={() => sceneRef.current?.director.skipArrival()}
+          />
+          <SkipButton
+            label="Pular saída"
+            isVisible={state.canSkipLaunch}
+            onSkip={() => sceneRef.current?.director.skipLaunch()}
           />
           <NameOrigin step={state.nameOriginStep} />
           <TourChoice
@@ -272,7 +279,16 @@ export function Journey({ children }: { children: ReactNode }) {
           <TechnologyStopPanels
             visibleStop={getVisibleStop("technologies", technologyStops)}
             onReturnToPlanet={explore}
-            onReadNextSection={() => openTextVersion("contato")}
+          />
+          <ContactStopPanels
+            visibleStop={getVisibleStop("contact", contactStops)}
+            onFocusDetail={(id) => sceneRef.current?.focusDetail(id)}
+            onFollowLink={() => sceneRef.current?.playTap()}
+            onRestart={() => {
+              sceneRef.current?.playTap();
+              sceneRef.current?.director.restart();
+            }}
+            onReturnToPlanet={explore}
           />
           <SectionNavigation
             tour={tour}

@@ -1,9 +1,28 @@
+import { clamp, lerp } from "@/shared/math/interpolation";
 import type { TechnologyAreaId, TechnologyId } from "../../../domain/technology";
 import type { Rgb } from "@/shared/three/merge-colored-geometries";
 import type { LineIconName } from "./line-icons-data";
-import type { LogoColor } from "./logo-geometry";
+import type { LogoColor } from "@/shared/three/logos/logo-geometry";
 
 const SPRING_GREEN: Rgb = [0.3, 0.92, 0.22];
+
+/** Do arco no alto até as pontas, embaixo. */
+const antigravityColors: readonly Rgb[] = [
+  [1.25, 0.5, 0.14],
+  [1.15, 0.92, 0.2],
+  [0.2, 0.95, 0.5],
+  [0.16, 0.5, 1.3],
+  [0.16, 0.46, 1.3],
+];
+
+/** Mistura as cores vizinhas de uma lista. A posição vai de 0 a 1. */
+function getColorAlong(colors: readonly Rgb[], position: number): Rgb {
+  const scaled = clamp(position) * (colors.length - 1);
+  const index = Math.min(Math.floor(scaled), colors.length - 2);
+  const mix = (channel: 0 | 1 | 2) =>
+    lerp(colors[index][channel], colors[index + 1][channel], scaled - index);
+  return [mix(0), mix(1), mix(2)];
+}
 
 /** Cor da luz e das bordas de cada rack. */
 export const areaColorsData: Readonly<Record<TechnologyAreaId, Rgb>> = {
@@ -33,6 +52,7 @@ export const technologyColorsData: Readonly<Record<TechnologyId, LogoColor>> = {
   git: [1.2, 0.3, 0.12],
   github: [1, 1, 1.08],
   "vs-code": [0.08, 0.58, 1.15],
+  antigravity: (_, height) => getColorAlong(antigravityColors, height),
   postman: [1.2, 0.42, 0.12],
   insomnia: [0.52, 0.34, 1.2],
   beekeeper: [1.9, 1.5, 0.3],

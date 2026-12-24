@@ -12,7 +12,7 @@ import { DriftingRocks } from "./meteors/DriftingRocks";
 import { findPathOverNightSide } from "./meteors/find-path-over-night-side";
 import { Meteor } from "./meteors/Meteor";
 import { Moon, type MoonPlacement } from "./moon-and-sun/Moon";
-import { Sun } from "./moon-and-sun/Sun";
+import { Sun, type SunSetting } from "./moon-and-sun/Sun";
 import { SatelliteConstellation } from "./satellites/SatelliteConstellation";
 import { DeepSky } from "./sky/DeepSky";
 import { DistantGalaxies } from "./sky/DistantGalaxies";
@@ -38,8 +38,11 @@ export interface SpaceView {
   satellitesOpacity: number;
   /** Lugar com o ponto de luz aceso, ou null. */
   markedLocation: GeographicPoint | null;
-  isFlying: boolean;
+  /** Rochas e meteoros que passam perto da câmera. */
+  showsRocks: boolean;
   isExploring: boolean;
+  /** Onde o Sol aparece, ou null quando ele fica fora da cena. */
+  sunSetting: SunSetting | null;
   moonPlacement: MoonPlacement | null;
 }
 
@@ -152,7 +155,7 @@ export class SpaceScene {
     this.updateOrbits(frame, view);
 
     const distance = frame.camera.position.length();
-    const canShowRocks = view.isFlying && !frame.prefersReducedMotion;
+    const canShowRocks = view.showsRocks && !frame.prefersReducedMotion;
     const canShowMeteor = canShowRocks && distance > MINIMUM_METEOR_DISTANCE;
     this.meteor.update(frame, () =>
       canShowMeteor
@@ -164,7 +167,7 @@ export class SpaceScene {
     );
     this.rocks.update(frame, canShowRocks && distance > MINIMUM_ROCKS_DISTANCE);
 
-    this.sun.update(frame, view.isExploring);
+    this.sun.update(frame, view.sunSetting);
     this.moon?.update(frame, view.moonPlacement);
     this.magneticField.update(frame, this.sun, view.isExploring);
   }
@@ -176,7 +179,7 @@ export class SpaceScene {
   ): void {
     this.uniforms.uTime.value += frame.deltaSeconds;
     this.updateSky(frame, { ...view, starsIntensity: view.skyIntensity });
-    this.sun.update(frame, false);
+    this.sun.update(frame, null);
     this.moon?.update(frame, null);
   }
 

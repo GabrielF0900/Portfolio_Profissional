@@ -7,6 +7,8 @@ import {
 } from "three";
 import { loadSalvadorScene, type SalvadorScene } from "@/modules/about/scene";
 import { loadCertificationConstellation } from "@/modules/certifications/scene";
+import type { ContactStop } from "@/modules/contact";
+import { loadContactOrbit, type ContactOrbit } from "@/modules/contact/scene";
 import { loadExperienceRoute } from "@/modules/experience/scene";
 import { Narrator, narrations, type CaptionState } from "@/modules/guide";
 import { Nimba } from "@/modules/guide/scene";
@@ -31,11 +33,12 @@ import {
   type JourneyPhase,
   type JourneyState,
 } from "../../application/journey-state";
-import type { DatacenterStage } from "../../application/ports";
+import type { ContactStage, DatacenterStage } from "../../application/ports";
 import type { JourneyPlace } from "../../application/SurfaceTravel";
 import type { CameraPoseId } from "../../domain/camera-pose";
 import { aboutTourData } from "../../infrastructure/about-tour-data";
 import { certificationsTourData } from "../../infrastructure/certifications-tour-data";
+import { contactTourData } from "../../infrastructure/contact-tour-data";
 import { experienceTourData } from "../../infrastructure/experience-tour-data";
 import { projectsTourData } from "../../infrastructure/projects-tour-data";
 import { SALVADOR, SAO_PAULO, type Place } from "../../infrastructure/places-data";
@@ -69,9 +72,9 @@ const RESIZE_DELAY = 120;
 const SHADER_COMPILE_TIMEOUT = 12_000;
 /**
  * Fontes, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta, Salvador,
- * Experiência, Certificações, Projetos, datacenter e shaders.
+ * Experiência, Certificações, Projetos, Contato, datacenter e shaders.
  */
-const LOADING_STEPS = 18;
+const LOADING_STEPS = 19;
 
 function readViewport(): Viewport {
   const { innerWidth: width, innerHeight: height } = window;
@@ -127,6 +130,7 @@ export class JourneyScene {
   private opening: OpeningScene | null = null;
   private salvador: SalvadorScene | null = null;
   private datacenter: DatacenterScene | null = null;
+  private contact: ContactOrbit | null = null;
   private readonly orbitalSections = new OrbitalSections();
   private readonly hotspots: DetailHotspots;
   private focus: { id: string | null; stopIndex: number | null } = { id: null, stopIndex: null };
@@ -180,6 +184,8 @@ export class JourneyScene {
       certificationsTour: certificationsTourData,
       projects: this.orbitalSections.createStage("projects"),
       projectsTour: projectsTourData,
+      contact: this.createContactStage(),
+      contactTour: contactTourData,
       datacenter: this.createDatacenterStage(),
       technologiesTour: technologiesTourData,
       prefersReducedMotion: this.prefersReducedMotion,
@@ -315,9 +321,17 @@ export class JourneyScene {
       },
       arrive: (seconds) => getScene()?.arrive(seconds),
       skipArrival: () => getScene()?.skipArrival(),
+      launch: (seconds) => getScene()?.launch(seconds),
       enter: (stop, seconds) => getScene()?.enter(stop, seconds),
       showStop: (stop, seconds) => getScene()?.showStop(stop, seconds),
       depart: (seconds) => getScene()?.depart(seconds),
+    };
+  }
+
+  private createContactStage(): ContactStage<ContactStop> {
+    return {
+      ...this.orbitalSections.createStage<ContactStop>("contact"),
+      lightLaunchTrail: () => this.contact?.lightLaunchTrail(),
     };
   }
 
@@ -332,6 +346,10 @@ export class JourneyScene {
       experience: loadExperienceRoute,
       certifications: loadCertificationConstellation,
       projects: loadProjectAtlas,
+      contact: async (...parameters: Parameters<typeof loadContactOrbit>) => {
+        this.contact = await loadContactOrbit(...parameters);
+        return this.contact;
+      },
     };
     const scenes: Object3D[] = [];
     for (const phase of orbitalPhases) {
@@ -436,6 +454,7 @@ export class JourneyScene {
     const isInOrbitalSection = isOrbitalPhase(phase);
     const isAtSectionOverview = this.orbitalSections.isShowingOverview(phase);
     const location = this.getMarkedLocation(phase === "experience" && isAtSectionOverview);
+    const isExploring = phase === "exploring" && orbitCamera.flightCompletion > 0.6;
     const isMoonInView = isInOrbitalSection
       ? isAtSectionOverview
       : orbitCamera.flightCompletion > 0.55;
@@ -452,8 +471,10 @@ export class JourneyScene {
       showsComets: !isApproachingPhase(phase) && !isInOrbitalSection && planetVisibility > 0.6,
       satellitesOpacity: planetVisibility > 0.6 ? this.satellitesOpacity : 0,
       markedLocation: location?.place ?? null,
-      isFlying: hasPlanetFormed,
-      isExploring: phase === "exploring" && orbitCamera.flightCompletion > 0.6,
+      /* no Contato, nada passa na frente da rede, do nome e do Sol */
+      showsRocks: hasPlanetFormed && phase !== "contact",
+      isExploring,
+      sunSetting: this.director.isAtFarewell ? "horizon" : isExploring ? "corner" : null,
       moonPlacement:
         hasPlanetFormed && isMoonInView ? getMoonPlacement(phase, frame.viewport.isNarrow) : null,
     });
@@ -534,8 +555,9 @@ export class JourneyScene {
       isPresent: this.director.isNimbaPresent,
       isInCorner: hasNimbaInCorner(phase),
       isDocked: isDescending || isOnSurface || isOrbitalPhase(phase),
+      isCentered: this.director.isAtFarewell,
       dimming: this.place === "salvador" ? clamp(this.salvador?.dawn ?? 0) : 0,
-      shape: this.director.nimbaShape,
+      shape: this.director.isAtFarewell ? "cloud" : this.director.nimbaShape,
       voiceLevel: this.narrator.voiceLevel,
     });
   }

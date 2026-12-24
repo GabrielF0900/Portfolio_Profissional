@@ -1,4 +1,4 @@
-import type { MoonPlacement } from "@/modules/space/scene";
+import { BLOOD_MOON_INDEX, type MoonPlacement } from "@/modules/space/scene";
 import type { JourneyPhase } from "../../application/journey-state";
 
 interface ResponsivePlacement {
@@ -23,6 +23,10 @@ const placements: Partial<Record<JourneyPhase, ResponsivePlacement>> = {
   projects: {
     wide: { x: -0.235, y: -0.44, radius: 0.125, fixedPhase: 4 },
     narrow: { x: 0.74, y: -0.1, radius: 0.06, fixedPhase: 4 },
+  },
+  contact: {
+    wide: { x: -0.3, y: -0.45, radius: 0.145, fixedPhase: BLOOD_MOON_INDEX },
+    narrow: { x: 0.74, y: -0.1, radius: 0.066, fixedPhase: BLOOD_MOON_INDEX },
   },
 };
 

@@ -1,5 +1,5 @@
 import { smootherStep } from "@/shared/math/interpolation";
-import { plate, ring, roundedBox } from "../../parts/solid-shapes";
+import { plate, ring, roundedBox } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { drawHeartOutline } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

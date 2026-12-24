@@ -15,6 +15,7 @@ export type TechnologyId =
   | "git"
   | "github"
   | "vs-code"
+  | "antigravity"
   | "postman"
   | "insomnia"
   | "beekeeper"

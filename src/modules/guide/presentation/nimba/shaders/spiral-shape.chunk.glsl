@@ -47,7 +47,9 @@ vec3 spiralPoint(float t, float k, out float env, out float a) {
     float gg = 0.16 * sin(uTime * 0.4);
     c.xz = mat2(cos(gg), -sin(gg), sin(gg), cos(gg)) * c.xz;
     p = mix(p, c * 1.06, uCloudMorph);
-    env = mix(env, 0.72, uCloudMorph);
+    /* as pontas da fita se apagam, para a nuvem nao mostrar onde ela comeca e termina */
+    float ends = smoothstep(0.0, 0.1, t) * smoothstep(1.0, 0.9, t);
+    env = mix(env, 0.72 * ends, uCloudMorph);
   }
   if (uHaloMorph > 0.001) {
     float an = t * 12.566 * 2.0 - uTime * 0.5,

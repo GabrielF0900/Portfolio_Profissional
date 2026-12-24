@@ -37,7 +37,7 @@ export function SectionMenu({ isOpen, onSelect, onOpenTextVersion }: SectionMenu
             </button>
             {section.setting && (
               <small className="text-sm tracking-normal text-[#93a2c2]">
-                {section.hasScene ? section.setting : `${section.setting}, por enquanto em texto`}
+                {section.setting}
               </small>
             )}
           </li>

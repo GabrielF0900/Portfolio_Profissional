@@ -1,7 +1,7 @@
 import type { BufferGeometry } from "three";
+import { createLogoGeometry, SYMBOL_SIZE } from "@/shared/three/logos/logo-geometry";
 import type { TechnologyId } from "../../../domain/technology";
 import { createLineIconGeometry } from "./line-icon-geometry";
-import { createLogoGeometry, SYMBOL_SIZE } from "./logo-geometry";
 import { technologyLogosData } from "./technology-logos-data";
 import { technologyColorsData, technologyIconsData } from "./technology-symbols-data";
 

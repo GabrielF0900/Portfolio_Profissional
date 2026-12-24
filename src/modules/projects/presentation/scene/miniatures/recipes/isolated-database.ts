@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import { lerp, smoothStep } from "@/shared/math/interpolation";
-import { ring, roundedBox, sphere, tube, type Point3 } from "../../parts/solid-shapes";
+import { ring, roundedBox, sphere, tube, type Point3 } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { createDatabase, createServer } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

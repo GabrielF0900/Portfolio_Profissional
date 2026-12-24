@@ -1,4 +1,4 @@
-import { Group, Mesh, PlaneGeometry, ShaderMaterial } from "three";
+import { Group, Mesh, PlaneGeometry, ShaderMaterial, type IUniform } from "three";
 import type { StationContext } from "@/shared/three/station/station-context";
 import cityGroundFragment from "../shaders/city-ground.frag.glsl";
 import { duskChunks } from "../shaders/dusk-chunks";
@@ -19,15 +19,21 @@ const grounds: readonly Ground[] = [
   { width: 120, depth: 128, y: -0.05, z: 2, fragmentShader: siteGroundFragment },
 ];
 
-/** Ruas da cidade e terreno do datacenter. */
-export function createCityGround({ uniforms }: StationContext): Group {
+/**
+ * Ruas da cidade e terreno do datacenter.
+ * `pulseRadius` é o raio, em metros, da onda de luz que sai do prédio pelas ruas.
+ */
+export function createCityGround(
+  { uniforms }: StationContext,
+  pulseRadius: IUniform<number>,
+): Group {
   const group = new Group();
   for (const { width, depth, y, z, fragmentShader } of grounds) {
     group.add(
       new Mesh(
         new PlaneGeometry(width, depth).rotateX(-Math.PI / 2).translate(0, y, z),
         new ShaderMaterial({
-          uniforms,
+          uniforms: { ...uniforms, uPulseRadius: pulseRadius },
           vertexShader: groundVertex,
           fragmentShader: duskChunks + fragmentShader,
         }),

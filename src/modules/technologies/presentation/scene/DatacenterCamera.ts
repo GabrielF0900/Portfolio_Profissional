@@ -9,8 +9,9 @@ import {
   type DatacenterCameraPose,
 } from "./datacenter-camera-poses";
 import { FACADE_Z } from "./datacenter-layout";
+import { getLaunchPose, LAUNCH_SECONDS } from "./launch/launch-flight";
 
-type Flight = "arrival" | "between-stops" | "departure";
+type Flight = "arrival" | "between-stops" | "departure" | "launch";
 
 const poseKeys = Object.keys(corridorEntrance) as (keyof DatacenterCameraPose)[];
 /** Na saída a câmera sobe em direção ao fim do corredor. */
@@ -35,6 +36,16 @@ export class DatacenterCamera {
 
   get isDeparting(): boolean {
     return this.flight === "departure";
+  }
+
+  /** A câmera está indo embora, pelas nuvens ou pela fibra. */
+  get isLeaving(): boolean {
+    return this.isDeparting || this.flight === "launch";
+  }
+
+  /** Tempo da saída pela fibra, no ritmo do roteiro, ou null fora dela. */
+  get launchSeconds(): number | null {
+    return this.flight === "launch" ? this.flightProgress * LAUNCH_SECONDS : null;
   }
 
   get isArriving(): boolean {
@@ -65,6 +76,11 @@ export class DatacenterCamera {
     this.startFlight("departure", seconds);
   }
 
+  /** Mergulha no núcleo, viaja pela fibra óptica e sobe sobre a cidade. */
+  launch(seconds: number): void {
+    this.startFlight("launch", seconds);
+  }
+
   update(frame: FrameContext, time: number, pointer: { x: number; y: number }): void {
     this.flightProgress = Math.min(
       1,
@@ -83,6 +99,7 @@ export class DatacenterCamera {
 
   private getPose(viewport: Viewport): DatacenterCameraPose {
     const { flight, flightProgress, flightStart } = this;
+    if (this.launchSeconds !== null) return getLaunchPose(this.launchSeconds, flightStart, viewport);
     const destination = this.getDestination(viewport);
     if (flight === "arrival") return getArrivalPose(flightProgress, destination, viewport);
     const progress =

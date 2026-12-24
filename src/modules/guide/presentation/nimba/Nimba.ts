@@ -9,6 +9,8 @@ import { NimbaSpiral } from "./NimbaSpiral";
 const DISTANCE = 5;
 /** Lado do desenho da bola em relação ao raio da espiral. */
 const ORB_SIZE = 1.9;
+const CENTERING_SECONDS = 5;
+const CENTERED_OPACITY = 0.42;
 
 export interface NimbaView {
   isPresent: boolean;
@@ -16,6 +18,8 @@ export interface NimbaView {
   isInCorner: boolean;
   /** Mais perto da borda, para dividir a tela com os textos de uma seção. */
   isDocked: boolean;
+  /** No centro da tela, na despedida. */
+  isCentered: boolean;
   /** De 0 a 1. A luz diminui quando a cena clareia. */
   dimming: number;
   shape: NimbaShape;
@@ -33,17 +37,20 @@ function getPlacements({ isNarrow, aspect }: Viewport): {
   spotlight: NimbaPlacement;
   corner: NimbaPlacement;
   dock: NimbaPlacement;
+  center: NimbaPlacement;
 } {
   return isNarrow
     ? {
         spotlight: { x: 0, y: 0.36, radius: Math.min(0.5, aspect * 0.92) * 0.86 },
         corner: { x: 0.62, y: -0.5, radius: 0.17 },
         dock: { x: 0.8, y: 0.765, radius: 0.085 },
+        center: { x: 0, y: 0.2, radius: 0.155 },
       }
     : {
         spotlight: { x: 0.42, y: 0.14, radius: 0.56 },
         corner: { x: 0.8, y: -0.52, radius: 0.165 },
         dock: { x: 0.89, y: -0.62, radius: 0.165 },
+        center: { x: 0, y: 0.232, radius: 0.175 },
       };
 }
 
@@ -69,6 +76,7 @@ export class Nimba {
   private voice = 0;
   private cornerProgress = 0;
   private dockProgress = 0;
+  private centerProgress = 0;
   private dimming = 0;
   private elapsed = 0;
 
@@ -97,6 +105,10 @@ export class Nimba {
     );
     const dockStep = deltaSeconds / (prefersReducedMotion ? 0.4 : 3);
     this.dockProgress = clamp(this.dockProgress + (view.isDocked ? dockStep : -dockStep));
+    const centerStep = deltaSeconds / (prefersReducedMotion ? 0.4 : CENTERING_SECONDS);
+    this.centerProgress = clamp(
+      this.centerProgress + (view.isCentered ? centerStep : -centerStep),
+    );
     this.dimming = lerp(this.dimming, view.dimming, easeFactor(deltaSeconds, 1.6));
     /* a voz sobe rápido e desce devagar */
     const voiceSpeed = view.voiceLevel > this.voice ? 16 : 7;
@@ -114,10 +126,11 @@ export class Nimba {
   }
 
   private place({ camera, viewport, pixelScale }: FrameContext): void {
-    const { spotlight, corner, dock } = getPlacements(viewport);
+    const { spotlight, corner, dock, center } = getPlacements(viewport);
+    const centering = smootherStep(this.centerProgress);
     const progress = smootherStep(this.cornerProgress);
     const aside = mixPlacements(corner, dock, smootherStep(this.dockProgress));
-    const placement = mixPlacements(spotlight, aside, progress);
+    const placement = mixPlacements(mixPlacements(spotlight, aside, progress), center, centering);
     const halfHeight = DISTANCE * Math.tan(MathUtils.degToRad(camera.fov / 2));
     const y = placement.y + Math.sin(this.elapsed * 0.7) * 0.012;
     const radius = placement.radius * halfHeight;
@@ -133,7 +146,9 @@ export class Nimba {
     uniforms.uRadius.value = radius;
     uniforms.uGrowth.value = this.growth;
     uniforms.uVoice.value = this.voice;
-    uniforms.uOpacity.value = lerp(1, viewport.isNarrow ? 0.26 : 0.4, progress) * (1 - 0.45 * this.dimming);
+    const asideOpacity = lerp(1, viewport.isNarrow ? 0.26 : 0.4, progress);
+    uniforms.uOpacity.value =
+      lerp(asideOpacity, CENTERED_OPACITY, centering) * (1 - 0.45 * this.dimming);
     uniforms.uPixelScale.value = pixelScale;
 
     this.glow.uniforms.uCenter.value.copy(uniforms.uCenter.value);

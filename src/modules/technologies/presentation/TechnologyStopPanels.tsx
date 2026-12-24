@@ -15,7 +15,6 @@ interface TechnologyStopPanelsProps {
   /** Parada com o texto na tela, ou null enquanto a câmera voa. */
   visibleStop: TechnologyStop | null;
   onReturnToPlanet: () => void;
-  onReadNextSection: () => void;
 }
 
 interface SpokenListProps {
@@ -35,9 +34,10 @@ function SpokenList({ label, items }: SpokenListProps) {
 }
 
 /** Textos das sete paradas da seção Tecnologias e Skills. */
-export function TechnologyStopPanels(props: TechnologyStopPanelsProps) {
-  const { visibleStop, onReturnToPlanet, onReadNextSection } = props;
-
+export function TechnologyStopPanels({
+  visibleStop,
+  onReturnToPlanet,
+}: TechnologyStopPanelsProps) {
   return (
     <>
       <StopPanel isVisible={visibleStop === "datacenter"} title={technologiesOverviewData.title}>
@@ -58,21 +58,14 @@ export function TechnologyStopPanels(props: TechnologyStopPanelsProps) {
         <p>{skillsStopData.belief}</p>
         <p className="narrow:hidden short:hidden">{skillsStopData.practice}</p>
         <SpokenList label="Skills" items={skillsData} />
-        <div className="flex flex-wrap items-center gap-3.5">
+        <div className="narrow:hidden">
           <PillButton
             variant="secondary"
-            className="narrow:hidden low:!min-h-[46px]"
+            className="low:!min-h-[46px]"
             onClick={onReturnToPlanet}
           >
             Voltar ao planeta
           </PillButton>
-          <p className="flex-1 text-[15px]">
-            A seguir: Contato, por enquanto{" "}
-            <button type="button" className="text-link" onClick={onReadNextSection}>
-              em texto
-            </button>
-            .
-          </p>
         </div>
       </StopPanel>
     </>

@@ -9,8 +9,8 @@ import {
   type BufferGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import type { ColoredPart, Rgb } from "@/shared/three/merge-colored-geometries";
-import { createTubeThrough, placed, rotated } from "@/shared/three/station/part-geometry";
+import type { ColoredPart, Rgb } from "../merge-colored-geometries";
+import { createTubeThrough, placed, rotated } from "./part-geometry";
 
 export type Point3 = readonly [x: number, y: number, z: number];
 
@@ -114,6 +114,22 @@ export function plate(
     curveSegments: 20,
   });
   return createPart(geometry, at, color, {});
+}
+
+/** Contorno de um retângulo de cantos redondos, com o centro na origem. */
+export function drawRoundedRectangle(width: number, height: number, radius: number) {
+  const [right, top] = [width / 2, height / 2];
+  return (shape: Shape) => {
+    shape.moveTo(-right + radius, -top);
+    shape.lineTo(right - radius, -top);
+    shape.quadraticCurveTo(right, -top, right, -top + radius);
+    shape.lineTo(right, top - radius);
+    shape.quadraticCurveTo(right, top, right - radius, top);
+    shape.lineTo(-right + radius, top);
+    shape.quadraticCurveTo(-right, top, -right, top - radius);
+    shape.lineTo(-right, -top + radius);
+    shape.quadraticCurveTo(-right, -top, -right + radius, -top);
+  };
 }
 
 /** Liga os pontos com retas, para usar como contorno de uma chapa. */

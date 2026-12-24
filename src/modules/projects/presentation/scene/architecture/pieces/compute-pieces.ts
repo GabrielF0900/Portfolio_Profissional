@@ -1,5 +1,5 @@
 import type { ColoredPart } from "@/shared/three/merge-colored-geometries";
-import { box, cylinder, drawPolygon, plate, ring, sphere } from "../../parts/solid-shapes";
+import { box, cylinder, drawPolygon, plate, ring, sphere } from "@/shared/three/station/solid-shapes";
 import { pieceColors as colors } from "./piece-colors";
 
 const LAMBDA_OUTLINE = [

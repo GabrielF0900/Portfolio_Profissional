@@ -1,6 +1,6 @@
 import type { ColoredPart } from "@/shared/three/merge-colored-geometries";
 import { lerp } from "@/shared/math/interpolation";
-import { box, cylinder, drawPolygon, plate, ring, sphere, tube } from "../../parts/solid-shapes";
+import { box, cylinder, drawPolygon, plate, ring, sphere, tube } from "@/shared/three/station/solid-shapes";
 import { pieceColors as colors } from "./piece-colors";
 
 const HALF_TURN = Math.PI;

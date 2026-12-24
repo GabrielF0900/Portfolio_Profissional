@@ -1,4 +1,5 @@
 varying vec3 vWorldPosition;
+uniform float uPulseRadius;
 /* quadras de 48 m, com avenidas iluminadas e carros em movimento */
 const vec3 AMBIENT = vec3(0.17, 0.25, 0.46);
 const vec3 HEADLIGHT = vec3(1.0, 0.92, 0.78), TAILLIGHT = vec3(1.0, 0.08, 0.05);
@@ -53,5 +54,10 @@ void main() {
   car = getCar(p.x, a.y, street.y);
   c += eastWest * (1.0 - northSouth) * car.y * car.z * glow *
     mix(HEADLIGHT, TAILLIGHT, step(0.0, car.x));
+  /* os dados saem do datacenter e correm pelas ruas */
+  float front = (length(p - vec2(0.0, -16.0)) - uPulseRadius) / (16.0 + max(uPulseRadius, 0.0) * 0.1);
+  float pulse = road * step(0.0, uPulseRadius) * exp(-uPulseRadius * 0.0018) *
+    (front > 0.0 ? exp(-front * front * 6.0) : exp(front * 0.9));
+  c = mix(c, vec3(0.1, 0.62, 1.5), min(pulse * 1.1, 1.0));
   gl_FragColor = vec4(toneMap(addDuskAir(c, vWorldPosition, uCameraPosition)), 1.0);
 }

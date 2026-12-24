@@ -1,11 +1,11 @@
 import type { JourneySection } from "../domain/journey-section";
 
 export const journeySectionsData: readonly JourneySection[] = [
-  { id: "inicio", label: "Início", hasScene: true },
-  { id: "sobre", label: "Sobre", setting: "chegada a Salvador", hasScene: true },
-  { id: "experiencia", label: "Experiência", setting: "rotas de luz", hasScene: true },
-  { id: "certificacoes", label: "Certificações", setting: "satélites em órbita", hasScene: true },
-  { id: "projetos", label: "Projetos", setting: "arquiteturas em funcionamento", hasScene: true },
-  { id: "tecnologias", label: "Tecnologias e Skills", setting: "datacenter", hasScene: true },
-  { id: "contato", label: "Contato", setting: "de volta ao espaço", hasScene: false },
+  { id: "inicio", label: "Início" },
+  { id: "sobre", label: "Sobre", setting: "chegada a Salvador" },
+  { id: "experiencia", label: "Experiência", setting: "rotas de luz" },
+  { id: "certificacoes", label: "Certificações", setting: "satélites em órbita" },
+  { id: "projetos", label: "Projetos", setting: "arquiteturas em funcionamento" },
+  { id: "tecnologias", label: "Tecnologias e Skills", setting: "datacenter" },
+  { id: "contato", label: "Contato", setting: "de volta ao espaço" },
 ];

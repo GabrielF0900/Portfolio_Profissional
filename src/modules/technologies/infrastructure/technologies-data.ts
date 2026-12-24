@@ -117,6 +117,11 @@ export const technologyAreasData: readonly TechnologyArea[] = [
         role: "Editor de código",
       },
       {
+        id: "antigravity",
+        name: "Antigravity",
+        role: "Editor com IA",
+      },
+      {
         id: "postman",
         name: "Postman",
         role: "Testa APIs",

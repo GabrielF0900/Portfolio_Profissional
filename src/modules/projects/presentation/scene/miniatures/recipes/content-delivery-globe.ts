@@ -1,6 +1,6 @@
 import { QuadraticBezierCurve3, TubeGeometry, Vector3 } from "three";
 import { clamp, smoothStep } from "@/shared/math/interpolation";
-import { cylinder, ring, sphere, type Point3 } from "../../parts/solid-shapes";
+import { cylinder, ring, sphere, type Point3 } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import type { MiniatureRecipe } from "../miniature-recipe";
 import { setScale } from "../motion";

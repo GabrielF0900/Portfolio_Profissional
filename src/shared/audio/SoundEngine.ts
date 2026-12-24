@@ -216,6 +216,35 @@ export class SoundEngine {
     });
   }
 
+  /** Sopro que acelera dentro da fibra óptica e se abre em um acorde claro. */
+  playFiberFlight(): void {
+    this.whenAudible((graph) => {
+      const { context, master, reverb } = graph;
+      const now = context.currentTime;
+      const rush = new AudioBufferSourceNode(context, {
+        buffer: createRumbleBuffer(context, 2),
+        loop: true,
+      });
+      const filter = new BiquadFilterNode(context, { type: "bandpass", Q: 1.1 });
+      filter.frequency.setValueAtTime(160, now);
+      filter.frequency.exponentialRampToValueAtTime(1500, now + 4);
+      filter.frequency.exponentialRampToValueAtTime(420, now + 8.6);
+      const volume = new GainNode(context, { gain: 0 });
+      volume.gain.setValueAtTime(0, now);
+      volume.gain.linearRampToValueAtTime(0.34, now + 3.6);
+      volume.gain.linearRampToValueAtTime(0.16, now + 6.4);
+      volume.gain.linearRampToValueAtTime(0, now + 8.8);
+      rush.connect(filter).connect(volume);
+      volume.connect(master);
+      volume.connect(reverb);
+      rush.start(now);
+      rush.stop(now + 9);
+      [220, 329.63, 440, 659.25].forEach((frequency, i) =>
+        this.playNote(graph, frequency, now + 2.9 + i * 0.16, 0.04, 3.2),
+      );
+    });
+  }
+
   /** Sopro grave da erupção e um brilho leve quando o campo desvia o plasma. */
   playSolarEruption(): void {
     this.whenAudible((graph) => {

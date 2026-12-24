@@ -6,6 +6,8 @@ export interface SectionTourStop<StopId extends string, Narration extends string
   narration: Narration;
   /** Segundos entre o fim da fala e a próxima parada, na visita guiada. */
   pauseAfterNarration: number;
+  /** Tempo próprio da parada, quando ela não segue o ritmo da seção. */
+  pacing?: StopPacing;
 }
 
 /** Segundos de voo e de espera até o texto e a fala aparecerem. */

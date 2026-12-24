@@ -1,5 +1,5 @@
 import { clamp, lerp, smootherStep } from "@/shared/math/interpolation";
-import { ring, roundedBox, sphere } from "../../parts/solid-shapes";
+import { ring, roundedBox, sphere } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { createPadlockBody, createPadlockShackle } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

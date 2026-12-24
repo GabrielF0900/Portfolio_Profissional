@@ -2,7 +2,7 @@ import { Group, type ShaderMaterial } from "three";
 import { clamp } from "@/shared/math/interpolation";
 import type { Rgb } from "@/shared/three/merge-colored-geometries";
 import { createMetalMesh, type SolidMesh } from "@/shared/three/station/metal";
-import { box } from "../parts/solid-shapes";
+import { box } from "@/shared/three/station/solid-shapes";
 
 const MESSAGE_SIZE = 0.044;
 const TRACK_LENGTH = 0.29;

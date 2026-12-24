@@ -41,7 +41,11 @@ export type NarrationId =
   | "cloud-infrastructure"
   | "daily-tools"
   | "complementary-stack"
-  | "way-of-working";
+  | "way-of-working"
+  | "light-through-fiber"
+  | "connected-planet"
+  | "contact-paths"
+  | "farewell";
 
 export interface Narration {
   text: string;

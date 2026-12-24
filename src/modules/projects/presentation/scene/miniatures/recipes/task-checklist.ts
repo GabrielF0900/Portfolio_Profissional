@@ -1,5 +1,5 @@
 import { clamp, lerp, smootherStep } from "@/shared/math/interpolation";
-import { cone, cylinder, roundedBox, sphere } from "../../parts/solid-shapes";
+import { cone, cylinder, roundedBox, sphere } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { createCheckMark } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

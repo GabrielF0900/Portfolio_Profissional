@@ -1,5 +1,5 @@
 import { clamp, smootherStep } from "@/shared/math/interpolation";
-import { cylinder, roundedBox } from "../../parts/solid-shapes";
+import { cylinder, roundedBox } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { createDatabase, createServer } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

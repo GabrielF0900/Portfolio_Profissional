@@ -7,7 +7,10 @@ import sunFragment from "./shaders/sun.frag.glsl";
 
 const COMFORT_ANGLE = 20;
 const WIDE_RADIUS = 0.082;
-const NARROW_RADIUS = 0.046;
+const NARROW_RADIUS = { corner: 0.046, horizon: 0.062 };
+
+/** No canto da tela, enquanto a pessoa explora, ou no lugar exato, nascendo atrás do planeta. */
+export type SunSetting = keyof typeof NARROW_RADIUS;
 
 /** O Sol aparece na direção de onde vem a luz do planeta, com coroa e erupções. */
 export class Sun {
@@ -16,6 +19,7 @@ export class Sun {
   private readonly space: SpaceUniforms;
   private readonly direction = new Vector3();
   private presence = 0;
+  private setting: SunSetting = "corner";
 
   constructor(space: SpaceUniforms) {
     this.space = space;
@@ -47,9 +51,14 @@ export class Sun {
     this.uniforms.uEarthDirection.value.copy(earthDirection);
   }
 
-  update({ camera, viewport, deltaSeconds }: FrameContext, isVisible: boolean): void {
+  /** Sem lugar, o Sol se apaga onde está. */
+  update({ camera, viewport, deltaSeconds }: FrameContext, setting: SunSetting | null): void {
+    if (setting && this.presence === 0) this.setting = setting;
+    const isVisible = setting === this.setting;
     this.uniforms.uAspect.value = viewport.aspect;
-    this.uniforms.uRadius.value = viewport.isNarrow ? NARROW_RADIUS : WIDE_RADIUS;
+    this.uniforms.uRadius.value = viewport.isNarrow
+      ? NARROW_RADIUS[this.setting]
+      : WIDE_RADIUS;
     this.placeOnScreen(camera, viewport.aspect, viewport.isNarrow);
 
     this.presence = clamp(this.presence + deltaSeconds * (isVisible ? 0.5 : -1.4));
@@ -73,9 +82,14 @@ export class Sun {
     const length = Math.hypot(direction.x, direction.y) || 1;
     const projection = camera.projectionMatrix.elements;
 
-    this.uniforms.uCenter.value.set(
-      clamp(((direction.x / length) * distance) / aspect - projection[8], 0.8, isNarrow ? 0.8 : 0.87),
-      clamp((direction.y / length) * distance - projection[9], 0.34, isNarrow ? 0.72 : 0.48),
-    );
+    const x = ((direction.x / length) * distance) / aspect - projection[8];
+    const y = (direction.y / length) * distance - projection[9];
+    if (this.setting === "horizon") this.uniforms.uCenter.value.set(x, y);
+    else {
+      this.uniforms.uCenter.value.set(
+        clamp(x, 0.8, isNarrow ? 0.8 : 0.87),
+        clamp(y, 0.34, isNarrow ? 0.72 : 0.48),
+      );
+    }
   }
 }

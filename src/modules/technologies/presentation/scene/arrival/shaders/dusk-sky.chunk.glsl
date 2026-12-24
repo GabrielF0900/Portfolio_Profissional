@@ -11,6 +11,9 @@ vec3 getSky(vec3 d) {
 vec3 addDuskAir(vec3 c, vec3 world, vec3 camera) {
   vec3 d = world - camera;
   float l = length(d);
-  vec3 horizon = getSky(normalize(vec3(d.x, abs(d.y) * 0.15 + 0.01, d.z)));
+  /* visto do alto, o chao distante termina na mesma cor do horizonte */
+  float isFarGround = step(d.y, 0.0) * smoothstep(450.0, 1050.0, l);
+  float height = (abs(d.y) * 0.15 + 0.01) * (1.0 - isFarGround);
+  vec3 horizon = getSky(normalize(vec3(d.x, height, d.z)));
   return mix(c, horizon, 1.0 - exp(-l * l * 0.0000034));
 }

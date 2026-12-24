@@ -12,6 +12,4 @@ export interface JourneySection {
   label: string;
   /** Lugar da viagem em que a seção acontece. */
   setting?: string;
-  /** Sem cena 3D, a seção abre na versão em texto. */
-  hasScene: boolean;
 }

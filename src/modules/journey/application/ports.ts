@@ -20,6 +20,8 @@ export interface JourneySound {
   playTap: () => void;
   playTravel: () => void;
   playGuideArrival: () => void;
+  /** Sopro de luz da viagem pela fibra óptica. */
+  playFiberFlight: () => void;
 }
 
 /** Fenômenos do céu que a pessoa ou a Nimba podem disparar. */
@@ -41,10 +43,17 @@ export interface DatacenterStage<StopId extends string> extends SectionStage<Sto
   readonly isArrivalReady: boolean;
   arrive: (seconds: number) => void;
   skipArrival: () => void;
+  /** Sai pelo núcleo, pela fibra óptica e pelo facho de luz sobre a cidade. */
+  launch: (seconds: number) => void;
 }
 
 /** Seção em volta do planeta, que pode passar a câmera direto para a seguinte. */
 export interface OrbitalStage<StopId extends string> extends SectionStage<StopId> {
   /** Apaga a cena e segura a câmera até a próxima seção assumir. */
   handOver: () => void;
+}
+
+/** Seção Contato, que recebe a luz que saiu do datacenter. */
+export interface ContactStage<StopId extends string> extends OrbitalStage<StopId> {
+  lightLaunchTrail: () => void;
 }

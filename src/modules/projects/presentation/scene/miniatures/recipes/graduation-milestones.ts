@@ -7,7 +7,7 @@ import {
   sphere,
   tube,
   type Point3,
-} from "../../parts/solid-shapes";
+} from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import type { MiniatureRecipe } from "../miniature-recipe";
 import { getCycleProgress, rampBetween, setScale } from "../motion";

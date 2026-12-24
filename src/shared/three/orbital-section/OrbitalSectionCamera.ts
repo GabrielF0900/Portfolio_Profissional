@@ -26,6 +26,7 @@ export interface FlightRadii {
 }
 
 const SUN_SPEED = 0.6;
+const DEFAULT_SUN_LATITUDE = 8;
 
 function createFraming(): Framing {
   return {
@@ -56,6 +57,7 @@ export abstract class OrbitalSectionCamera implements SectionCameraView {
   private presenceSeconds = 1;
   private isPresent = false;
   private currentSunLongitude: number;
+  private currentSunLatitude = DEFAULT_SUN_LATITUDE;
   private readonly lookMatrix = new Matrix4();
 
   /** `sunLongitudes` tem a longitude do Sol em cada parada, a começar pela visão geral. */
@@ -65,6 +67,11 @@ export abstract class OrbitalSectionCamera implements SectionCameraView {
 
   /** Preenche o enquadramento da parada para o quadro atual. */
   protected abstract aim(target: Framing, stopIndex: number, frame: CameraFrame): void;
+
+  /** Altura do Sol na parada. Só muda nas seções em que ele aparece na cena. */
+  protected getSunLatitude(_stopIndex: number, _viewport: Viewport): number {
+    return DEFAULT_SUN_LATITUDE;
+  }
 
   /** Escala logarítmica: perto do planeta, a câmera anda devagar. */
   protected getFlightRadius({ start, end, progress }: FlightRadii): number {
@@ -89,6 +96,10 @@ export abstract class OrbitalSectionCamera implements SectionCameraView {
 
   get sunLongitude(): number {
     return this.currentSunLongitude;
+  }
+
+  get sunLatitude(): number {
+    return this.currentSunLatitude;
   }
 
   get presence(): number {
@@ -140,9 +151,7 @@ export abstract class OrbitalSectionCamera implements SectionCameraView {
     const { deltaSeconds } = frame;
     const presenceStep = (this.isPresent ? 1 : -1) * (deltaSeconds / this.presenceSeconds);
     this.linearPresence = clamp(this.linearPresence + presenceStep);
-    this.currentSunLongitude +=
-      (this.sunLongitudes[this.stopIndex] - this.currentSunLongitude) *
-      (1 - Math.exp(-deltaSeconds * SUN_SPEED));
+    this.moveSun(frame);
 
     this.aim(this.target, this.stopIndex, frame);
     if (this.flightProgress < 1) this.advanceFlight(deltaSeconds);
@@ -152,6 +161,15 @@ export abstract class OrbitalSectionCamera implements SectionCameraView {
   protected lookAt(target: Framing, point: Vector3, up: Vector3): void {
     this.lookMatrix.lookAt(target.position, point, up);
     target.quaternion.setFromRotationMatrix(this.lookMatrix);
+  }
+
+  private moveSun({ deltaSeconds, viewport }: CameraFrame): void {
+    const { stopIndex } = this;
+    const ease = 1 - Math.exp(-deltaSeconds * SUN_SPEED);
+    this.currentSunLongitude +=
+      (this.sunLongitudes[stopIndex] - this.currentSunLongitude) * ease;
+    this.currentSunLatitude +=
+      (this.getSunLatitude(stopIndex, viewport) - this.currentSunLatitude) * ease;
   }
 
   private advanceFlight(deltaSeconds: number): void {

@@ -1,7 +1,12 @@
 import { ExtrudeGeometry, type BufferGeometry } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { mergeColoredGeometries, type ColoredPart, type Rgb } from "@/shared/three/merge-colored-geometries";
-import type { LogoOutline } from "./technology-logos-data";
+import { mergeColoredGeometries, type ColoredPart, type Rgb } from "../merge-colored-geometries";
+
+/** Desenho de uma marca em formato SVG, com o lado do quadro em que foi feito. */
+export interface LogoOutline {
+  size: number;
+  path: string;
+}
 
 /** Cor de cada parte da marca: pela ordem do traço ou pela altura, de 0 a 1. */
 export type LogoColor = Rgb | ((shapeIndex: number, height: number) => Rgb);

@@ -1,5 +1,5 @@
 import type { ColoredPart } from "@/shared/three/merge-colored-geometries";
-import { box, cylinder, drawPolygon, plate, ring, sphere, tube } from "../../parts/solid-shapes";
+import { box, cylinder, drawPolygon, plate, ring, sphere, tube } from "@/shared/three/station/solid-shapes";
 import { pieceColors as colors } from "./piece-colors";
 
 const QUARTER_TURN = Math.PI / 2;

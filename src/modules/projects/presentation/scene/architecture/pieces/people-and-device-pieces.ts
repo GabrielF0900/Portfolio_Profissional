@@ -1,7 +1,7 @@
 import { CylinderGeometry, LatheGeometry, Vector2 } from "three";
 import type { ColoredPart } from "@/shared/three/merge-colored-geometries";
 import { placed, rotated } from "@/shared/three/station/part-geometry";
-import { box, cylinder, dome, ring, sphere } from "../../parts/solid-shapes";
+import { box, cylinder, dome, ring, sphere } from "@/shared/three/station/solid-shapes";
 import { pieceColors as colors } from "./piece-colors";
 
 const BELL_PROFILE = [

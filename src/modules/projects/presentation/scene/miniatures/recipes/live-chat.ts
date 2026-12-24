@@ -1,6 +1,6 @@
 import { clamp, smootherStep } from "@/shared/math/interpolation";
 import type { ColoredPart, Rgb } from "@/shared/three/merge-colored-geometries";
-import { cone, roundedBox, sphere } from "../../parts/solid-shapes";
+import { cone, roundedBox, sphere } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import type { MiniatureRecipe } from "../miniature-recipe";
 import { getCycleProgress, setScale } from "../motion";

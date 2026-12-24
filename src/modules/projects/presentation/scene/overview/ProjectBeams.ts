@@ -3,7 +3,7 @@ import { clamp } from "@/shared/math/interpolation";
 import { additiveMaterialOptions } from "@/shared/three/additive-material-options";
 import type { StationContext } from "@/shared/three/station/station-context";
 import { groundPlacements } from "../projects-layout";
-import lightTubeVertex from "../shaders/light-tube.vert.glsl";
+import lightTubeVertex from "@/shared/three/station/shaders/light-tube.vert.glsl";
 import projectBeamFragment from "./shaders/project-beam.frag.glsl";
 
 const HEIGHT = 0.075;

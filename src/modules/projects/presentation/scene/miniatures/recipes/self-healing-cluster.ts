@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from "three";
-import { roundedBox, sphere } from "../../parts/solid-shapes";
+import { roundedBox, sphere } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import { createServer } from "../miniature-parts";
 import type { MiniatureRecipe } from "../miniature-recipe";

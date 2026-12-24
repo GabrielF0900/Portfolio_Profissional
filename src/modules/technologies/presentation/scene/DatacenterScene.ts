@@ -1,4 +1,4 @@
-import { Color, Scene, type Object3D, type WebGLRenderer } from "three";
+import { Color, Group, Scene, type Object3D, type WebGLRenderer } from "three";
 import { clamp } from "@/shared/math/interpolation";
 import { disableFrustumCulling } from "@/shared/three/disable-frustum-culling";
 import type { FrameContext } from "@/shared/three/frame-context";
@@ -15,6 +15,8 @@ import { createLightArches } from "./corridor/light-arches";
 import { PolishedFloor } from "./corridor/PolishedFloor";
 import { createServerRows } from "./corridor/server-rows";
 import { DatacenterCamera } from "./DatacenterCamera";
+import { FiberTunnel } from "./launch/FiberTunnel";
+import { getCoreCharge, getSecondsOverCity, isOverCity } from "./launch/launch-flight";
 import { TechnologyRack } from "./racks/TechnologyRack";
 import { SkillBadge } from "./skills/SkillBadge";
 import { SkillsCore } from "./skills/SkillsCore";
@@ -45,6 +47,9 @@ const REFLECTION_START_Z = 34;
 /** O datacenter, onde acontece a seção Tecnologias e Skills. */
 export class DatacenterScene {
   readonly scene = new Scene();
+  /** Tudo o que existe além da fibra óptica, que às vezes cobre a tela inteira. */
+  private readonly place = new Group();
+  private readonly fiber: FiberTunnel;
   private readonly view = new DatacenterCamera();
   private readonly context: StationContext;
   private readonly floor: PolishedFloor;
@@ -75,7 +80,9 @@ export class DatacenterScene {
     this.racks = technologyAreasData.map((area, index) => new TechnologyRack(context, area, index));
     this.core = new SkillsCore(context);
     this.badges = skillsData.map((skill, index) => new SkillBadge(context, skill, index));
-    this.scene.add(
+    this.fiber = new FiberTunnel(time);
+    this.scene.add(this.place, this.fiber.object);
+    this.place.add(
       createServerRows(context),
       createCorridorShell(context),
       createCoreRoom(context),
@@ -100,7 +107,7 @@ export class DatacenterScene {
 
   get detailTargets(): readonly DetailTarget[] {
     const rack = this.racks[technologyStops.indexOf(this.stop) - 1];
-    return rack && !this.view.isDeparting ? rack.detailTargets : [];
+    return rack && !this.view.isLeaving ? rack.detailTargets : [];
   }
 
   /** Monta a cidade e o prédio sem travar a página, para a chegada começar pronta. */
@@ -108,7 +115,7 @@ export class DatacenterScene {
     const arrival = new ArrivalScenery(this.context, this.options.displayFontFamily);
     disableFrustumCulling(arrival.object);
     await renderer.compileAsync(arrival.object, this.camera, this.scene);
-    this.scene.add(arrival.object);
+    this.place.add(arrival.object);
     this.arrival = arrival;
   }
 
@@ -139,17 +146,29 @@ export class DatacenterScene {
     this.view.depart(seconds);
   }
 
+  /** Saída trabalhada: núcleo, fibra óptica e o facho de luz sobre a cidade. */
+  launch(seconds: number): void {
+    this.view.launch(seconds);
+  }
+
   update(frame: FrameContext, { pointer, focusedDetail }: DatacenterView): void {
     const time = this.context.uniforms.uTime.value;
     const { camera } = this.view;
     this.context.pixelScale.value = frame.pixelScale;
     this.view.update(frame, time, pointer);
-    this.arrival?.update(camera.position.z);
+    const { launchSeconds } = this.view;
+    const isLaunchingOverCity = launchSeconds !== null && isOverCity(launchSeconds);
+    this.arrival?.update(
+      camera.position.z,
+      isLaunchingOverCity ? getSecondsOverCity(launchSeconds) : null,
+    );
+    this.fiber.update(launchSeconds, frame.viewport.aspect);
+    this.place.visible = !this.fiber.coversScreen;
 
     const sceneFrame = { ...frame, camera, time };
-    const { flightCompletion, isDeparting } = this.view;
+    const { flightCompletion, isLeaving } = this.view;
     this.racks.forEach((rack, index) => {
-      const isChosen = this.stop === technologyStops[index + 1] && !isDeparting;
+      const isChosen = this.stop === technologyStops[index + 1] && !isLeaving;
       rack.update({
         ...sceneFrame,
         isActive: isChosen && flightCompletion > RACK_REVEAL_START,
@@ -164,13 +183,16 @@ export class DatacenterScene {
   /** O reflexo do piso é desenhado antes do resto do quadro. */
   prepareFrame(renderer: WebGLRenderer): void {
     const { camera } = this.view;
-    if (camera.position.z > REFLECTION_START_Z) return;
+    if (camera.position.z > REFLECTION_START_Z || this.fiber.coversScreen) return;
     const outdoors = this.arrival?.outdoors;
     const wasOutdoorsVisible = outdoors?.visible ?? false;
     if (outdoors) outdoors.visible = false;
+    const wasFiberVisible = this.fiber.object.visible;
+    this.fiber.object.visible = false;
     this.dust.visible = false;
     this.floor.renderReflection(renderer, this.scene, camera);
     this.dust.visible = true;
+    this.fiber.object.visible = wasFiberVisible;
     if (outdoors) outdoors.visible = wasOutdoorsVisible;
   }
 
@@ -186,8 +208,8 @@ export class DatacenterScene {
 
   private updateSkills(frame: FrameContext & { time: number }): void {
     const { deltaSeconds, prefersReducedMotion, viewport, time } = frame;
-    const { flightCompletion, isDeparting } = this.view;
-    const isAtSkills = this.stop === "skills" && !isDeparting;
+    const { flightCompletion, isLeaving, launchSeconds } = this.view;
+    const isAtSkills = this.stop === "skills" && !isLeaving;
     const revealSpeed = prefersReducedMotion ? SKILLS_SPEED.reducedMotion : SKILLS_SPEED.reveal;
     if (!isAtSkills || flightCompletion > SKILLS_REVEAL_START) {
       this.skillsPresentation = clamp(
@@ -199,7 +221,8 @@ export class DatacenterScene {
       deltaSeconds,
       prefersReducedMotion,
       isAtSkills,
-      isAwake: isAtSkills || this.stop === "datacenter",
+      isAwake: isAtSkills || this.stop === "datacenter" || launchSeconds !== null,
+      charge: launchSeconds === null ? 0 : getCoreCharge(launchSeconds),
     });
     this.badges.forEach((badge) =>
       badge.update({

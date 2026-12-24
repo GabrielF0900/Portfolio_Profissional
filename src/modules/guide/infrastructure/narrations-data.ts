@@ -175,4 +175,20 @@ export const narrationsData: Readonly<Record<NarrationId, Narration>> = {
     "way-of-working",
     "E o que liga todos os racks é o modo de trabalhar. São oito habilidades, da comunicação ao aprendizado contínuo, que aproximam pessoas, processos e propósito.",
   ),
+  "light-through-fiber": createNarration(
+    "light-through-fiber",
+    "Cada projeto que nasce aqui viaja em forma de luz. Pela fibra óptica, ele sai do datacenter e chega a qualquer lugar do mundo.",
+  ),
+  "connected-planet": createNarration(
+    "connected-planet",
+    "De volta ao espaço. De Salvador, as conexões alcançam o mundo inteiro, e Gabriel está disponível para trabalho remoto global.",
+  ),
+  "contact-paths": createNarration(
+    "contact-paths",
+    "Para conversar com Gabriel, escolha um caminho: e-mail, LinkedIn, GitHub ou o currículo completo.",
+  ),
+  farewell: createNarration(
+    "farewell",
+    "Foi um prazer guiar você até aqui. Obrigada pela visita. Quando quiser rever a viagem, é só me chamar.",
+  ),
 };

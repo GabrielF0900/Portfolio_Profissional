@@ -21,11 +21,16 @@ export interface SkillsCoreView {
   isAtSkills: boolean;
   /** O núcleo aparece inteiro: nas habilidades ou no fundo do corredor, na chegada. */
   isAwake: boolean;
+  /** De 0 a 1, cresce quando a câmera mergulha nele para sair do datacenter. */
+  charge: number;
 }
 
 const BEATS_PER_SECOND = 0.62;
 /** Brilho do núcleo enquanto um rack está em cena. */
 const RESTING_OPACITY = 0.34;
+
+const CHARGED_BEAT = { start: 0.55, growth: 0.5 };
+const CHARGED_GROWTH = 0.38;
 
 /** Batida dupla, como a de um coração. */
 function getHeartbeat(time: number): number {
@@ -96,9 +101,12 @@ export class SkillsCore {
   }
 
   update(view: SkillsCoreView): void {
-    const { time, deltaSeconds, prefersReducedMotion, isAtSkills, isAwake } = view;
+    const { time, deltaSeconds, prefersReducedMotion, isAtSkills, isAwake, charge } = view;
     const sway = prefersReducedMotion ? 0 : 1;
-    const beat = getHeartbeat(time) * sway * (isAwake ? 1 : 0.5);
+    const restingBeat = getHeartbeat(time) * sway * (isAwake ? 1 : 0.5);
+    const beat = charge > 0 ? CHARGED_BEAT.start + CHARGED_BEAT.growth * charge : restingBeat;
+    const tremor = Math.sin(time * 15) * 0.05;
+    this.object.scale.setScalar(1 + (CHARGED_GROWTH + tremor) * charge);
     this.beat.value += (beat - this.beat.value) * (1 - Math.exp(-deltaSeconds * 16));
     this.center.material.uniforms.uPulse.value = this.beat.value;
     this.aura.material.uniforms.uPulse.value = this.beat.value;

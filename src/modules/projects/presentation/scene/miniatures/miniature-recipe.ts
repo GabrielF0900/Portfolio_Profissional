@@ -1,6 +1,6 @@
 import type { ColoredPart } from "@/shared/three/merge-colored-geometries";
 import type { SolidMesh } from "@/shared/three/station/metal";
-import type { Point3 } from "../parts/solid-shapes";
+import type { Point3 } from "@/shared/three/station/solid-shapes";
 
 /** Move as partes da miniatura. `time` conta os segundos desde que ela apareceu. */
 export type MiniatureAnimation = (time: number, deltaSeconds: number) => void;

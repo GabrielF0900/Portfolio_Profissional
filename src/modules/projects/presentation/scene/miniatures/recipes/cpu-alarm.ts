@@ -1,5 +1,5 @@
 import { lerp, smootherStep } from "@/shared/math/interpolation";
-import { cylinder, ring, roundedBox, sphere, tube } from "../../parts/solid-shapes";
+import { cylinder, ring, roundedBox, sphere, tube } from "@/shared/three/station/solid-shapes";
 import { miniatureColors as colors } from "../miniature-colors";
 import type { MiniatureRecipe } from "../miniature-recipe";
 import { EasedValue, getCycleProgress, setScale } from "../motion";

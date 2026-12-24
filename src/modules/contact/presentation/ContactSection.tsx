@@ -1,13 +1,14 @@
 import { DocumentSection } from "@/shared/ui/DocumentSection";
 import { ExternalLink } from "@/shared/ui/ExternalLink";
 import { contactChannelsData } from "../infrastructure/contact-channels-data";
+import { connectedPlanetStopData, contactPathsStopData } from "../infrastructure/contact-stops-data";
 
 export function ContactSection() {
   return (
     <DocumentSection
       id="contato"
-      title="Vamos trabalhar juntos?"
-      introduction="Estou aberto a novos desafios, oportunidades e projetos onde tecnologia, arquitetura e boas decisões possam gerar impacto real."
+      title={contactPathsStopData.title}
+      introduction={contactPathsStopData.description}
     >
       <dl>
         {contactChannelsData.map(({ id, name, value, url }) => (
@@ -21,9 +22,7 @@ export function ContactSection() {
           </div>
         ))}
       </dl>
-      <p className="mt-6 text-haze">
-        Moro no Brasil e estou disponível para trabalho remoto global.
-      </p>
+      <p className="mt-6 text-haze">{connectedPlanetStopData.description}</p>
     </DocumentSection>
   );
 }
