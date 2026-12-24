@@ -87,7 +87,7 @@ export function DetailSheet(props: DetailSheetProps) {
           <PillButton
             variant="secondary"
             className={`${iconButtonClassName} right-[76px] narrow:right-[70px]`}
-            aria-label="Repetir a última fala da Nimba"
+            aria-label="Repetir fala da Nimba"
             onClick={onRepeatNarration}
           >
             <LineIcon>

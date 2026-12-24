@@ -27,6 +27,8 @@ export function JourneyHeader(props: JourneyHeaderProps) {
 
   return (
     <header
+      role="group"
+      aria-label="Controles da viagem"
       className={`header-shade fixed inset-x-0 top-0 z-50 flex items-center gap-2 px-[clamp(24px,2.6vw,48px)] py-6 transition-[opacity,visibility] duration-1000 narrow:gap-0 narrow:py-3.5 narrow:pl-5 narrow:pr-3 ${isVisible ? "visible opacity-100" : "invisible opacity-0"}`}
     >
       <NameLogo className="mr-auto h-[15px] narrow:h-3" />
@@ -44,7 +46,7 @@ export function JourneyHeader(props: JourneyHeaderProps) {
       <button
         type="button"
         disabled={!canRepeat || !isNimbaEnabled}
-        aria-label="Repetir a última fala da Nimba"
+        aria-label="Repetir fala da Nimba"
         className={buttonClassName}
         onClick={props.onRepeat}
       >

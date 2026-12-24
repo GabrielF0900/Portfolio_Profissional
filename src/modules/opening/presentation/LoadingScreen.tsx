@@ -32,7 +32,7 @@ export function LoadingScreen(props: LoadingScreenProps) {
         <p className="font-display text-sm tabular-nums">{percentage}</p>
       </div>
       <div
-        className={`col-start-1 row-start-1 grid justify-items-center transition-[opacity,visibility] delay-200 duration-1000 ${isReady ? "visible opacity-100" : "invisible opacity-0"}`}
+        className={`col-start-1 row-start-1 grid justify-items-center transition-[opacity,visibility] delay-200 duration-1000 ${isReady ? "opacity-100" : "invisible opacity-0"}`}
       >
         <PillButton onClick={onStart}>Iniciar</PillButton>
         <p className="mt-3.5 text-sm text-haze">Com som. Use fones, se puder.</p>

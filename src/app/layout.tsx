@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { GoogleAnalytics } from "@/shared/analytics/GoogleAnalytics";
+import { SITE_ADDRESS } from "@/shared/site/site-address";
+import { PersonStructuredData } from "./PersonStructuredData";
 import "./globals.css";
 
 const manrope = localFont({
@@ -22,6 +24,8 @@ const jetBrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ADDRESS),
+  alternates: { canonical: "/" },
   title: "Gabriel Falcão | Desenvolvedor Backend Java",
   description:
     "Portfólio de Gabriel Falcão, Desenvolvedor Backend Java com Spring Boot, sistemas distribuídos e AWS.",
@@ -30,7 +34,11 @@ export const metadata: Metadata = {
     title: "Gabriel Falcão | Desenvolvedor Backend Java",
     description: "Projetos e experiência em Backend Java, Spring Boot, sistemas distribuídos e AWS.",
     type: "website",
+    url: "/",
+    siteName: "Gabriel Falcão",
+    locale: "pt_BR",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
@@ -43,6 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body>
         {children}
+        <PersonStructuredData />
         <GoogleAnalytics />
       </body>
     </html>

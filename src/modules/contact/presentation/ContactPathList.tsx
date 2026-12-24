@@ -11,11 +11,10 @@ interface ContactPathListProps {
 export function ContactPathList({ onFocusDetail, onFollowLink }: ContactPathListProps) {
   return (
     <ul>
-      {contactPaths.map(({ id, name, value, action, link }) => (
+      {contactPaths.map(({ id, name, value, link }) => (
         <li key={id} className="border-t border-mist/20">
           <DestinationLink
             link={link}
-            aria-label={action}
             className="group -mx-3.5 grid min-h-[50px] grid-cols-[92px_1fr] items-center rounded-xl px-3.5 py-1 text-white transition-colors duration-200 hover:bg-[#78aaff]/20 focus-visible:bg-[#78aaff]/20 low:min-h-11"
             onPointerEnter={() => onFocusDetail(id)}
             onPointerLeave={() => onFocusDetail(null)}

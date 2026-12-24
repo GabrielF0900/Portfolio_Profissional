@@ -183,6 +183,7 @@ export function Journey({ children }: { children: ReactNode }) {
       </TextVersionFrame>
       <div
         ref={surfaceRef}
+        role="main"
         className={`journey fixed inset-0 z-20 touch-none bg-black ${textVersionSection ? "hidden" : ""}`}
       >
         <InertArea isInert={openDetail !== null}>
