@@ -1,56 +1,136 @@
-import { MoonPhaseIcon, moonPhases } from "@/modules/space";
+import { useState, type ReactNode } from "react";
+import { MoonPhaseIcon, moonPhases, PlanetIcon, planets, type PlanetId } from "@/modules/space";
 import { PillButton } from "@/shared/ui/PillButton";
 import { RevealPanel } from "@/shared/ui/RevealPanel";
 
 interface ExplorePanelProps {
   isVisible: boolean;
   moonPhaseIndex: number;
+  chosenPlanet: PlanetId | null;
+  isFollowingStation: boolean;
   onChooseMoonPhase: (index: number) => void;
+  /** Sem planeta, a Lua volta ao lugar. */
+  onChoosePlanet: (planet: PlanetId | null) => void;
+  onToggleStationFlight: () => void;
   onEruption: () => void;
   onStartTour: () => void;
 }
 
+/** O planeta que aparece primeiro, por causa dos anéis. */
+const FIRST_PLANET: PlanetId = "saturn";
+
+function SkyTab(props: { isSelected: boolean; onSelect: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={props.isSelected}
+      className="min-h-11 rounded-full px-3 text-[15px] font-semibold text-haze text-shadow-dark transition-colors hover:text-white aria-pressed:text-amber"
+      onClick={props.onSelect}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+function SkyChoice(props: {
+  label: string;
+  isChosen: boolean;
+  onChoose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={props.label}
+      aria-pressed={props.isChosen}
+      title={props.label}
+      className="grid size-11 place-items-center rounded-full transition-colors hover:bg-[#78a0ff]/20 aria-pressed:bg-amber/25 aria-pressed:ring-[1.5px] aria-pressed:ring-inset aria-pressed:ring-amber narrow:w-[38px]"
+      onClick={props.onChoose}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+const actionClassName = "narrow:min-w-0 narrow:flex-1 narrow:!whitespace-normal narrow:!px-2 narrow:text-sm narrow:leading-tight";
+
+/** Exploração livre: Lua, planetas, erupção solar e o voo com a Estação Espacial. */
 export function ExplorePanel(props: ExplorePanelProps) {
-  const { isVisible, moonPhaseIndex, onChooseMoonPhase, onEruption, onStartTour } = props;
+  const { isVisible, moonPhaseIndex, chosenPlanet, isFollowingStation } = props;
+  const [showsPlanets, setShowsPlanets] = useState(false);
+  const isPlanetTab = showsPlanets && chosenPlanet !== null;
+  const showMoon = () => {
+    setShowsPlanets(false);
+    props.onChoosePlanet(null);
+  };
+  const showPlanets = () => {
+    setShowsPlanets(true);
+    props.onChoosePlanet(FIRST_PLANET);
+  };
 
   return (
     <RevealPanel
       isVisible={isVisible}
       className="pointer-events-none inset-x-0 bottom-[104px] text-center short:bottom-[84px] narrow:bottom-[150px] [&_button]:pointer-events-auto"
     >
-      <p className="mb-3 text-shadow-dark">Arraste para girar o planeta.</p>
-      <div
-        role="group"
-        aria-label="Fases da Lua"
-        className="mx-auto mb-4 flex w-max gap-0.5 rounded-full border border-mist/25 bg-ink/60 px-2 py-1 narrow:gap-0 narrow:px-1"
-      >
-        {moonPhases.map(({ name }, index) => (
-          <button
-            key={name}
-            type="button"
-            aria-label={name}
-            aria-pressed={index === moonPhaseIndex}
-            title={name}
-            className="grid size-11 place-items-center rounded-full transition-colors hover:bg-[#78a0ff]/20 aria-pressed:bg-amber/25 aria-pressed:ring-[1.5px] aria-pressed:ring-inset aria-pressed:ring-amber narrow:w-[38px]"
-            onClick={() => onChooseMoonPhase(index)}
+      {!isFollowingStation && (
+        <>
+          <p className="text-shadow-dark short:sr-only narrow:sr-only">Arraste para girar o planeta.</p>
+          <div role="group" aria-label="O que ver de perto" className="-my-1 mx-auto flex w-max justify-center rounded-full short:mb-0 short:bg-ink/65">
+            <SkyTab isSelected={!isPlanetTab} onSelect={showMoon}>
+              Fases da Lua
+            </SkyTab>
+            <SkyTab isSelected={isPlanetTab} onSelect={showPlanets}>
+              Planetas
+            </SkyTab>
+          </div>
+          <div
+            role="group"
+            aria-label={isPlanetTab ? "Planetas" : "Fases da Lua"}
+            className="mx-auto mb-4 flex w-max gap-0.5 rounded-full border border-mist/25 bg-ink/60 px-2 py-1 narrow:gap-0 narrow:px-1"
           >
-            <MoonPhaseIcon phaseIndex={index} />
-          </button>
-        ))}
-      </div>
+            {isPlanetTab
+              ? planets.map((planet) => (
+                  <SkyChoice
+                    key={planet.id}
+                    label={planet.name}
+                    isChosen={planet.id === chosenPlanet}
+                    onChoose={() => props.onChoosePlanet(planet.id)}
+                  >
+                    <PlanetIcon planet={planet} />
+                  </SkyChoice>
+                ))
+              : moonPhases.map(({ name }, index) => (
+                  <SkyChoice
+                    key={name}
+                    label={name}
+                    isChosen={index === moonPhaseIndex}
+                    onChoose={() => props.onChooseMoonPhase(index)}
+                  >
+                    <MoonPhaseIcon phaseIndex={index} />
+                  </SkyChoice>
+                ))}
+          </div>
+        </>
+      )}
       <div className="flex justify-center gap-3 narrow:gap-2 narrow:px-3.5">
         <PillButton
-          variant="secondary"
-          className="motion-reduce:hidden narrow:flex-1 narrow:px-2 narrow:text-[15px]"
-          onClick={onEruption}
+          variant={isFollowingStation ? "primary" : "secondary"}
+          className={actionClassName}
+          onClick={props.onToggleStationFlight}
         >
-          Ver erupção solar
+          {isFollowingStation ? "Voltar ao planeta" : "Voar com a ISS"}
         </PillButton>
-        <PillButton
-          variant="secondary"
-          className="narrow:flex-1 narrow:px-2 narrow:text-[15px]"
-          onClick={onStartTour}
-        >
+        {!isFollowingStation && (
+          <PillButton
+            variant="secondary"
+            className={`motion-reduce:hidden ${actionClassName}`}
+            onClick={props.onEruption}
+          >
+            Ver erupção solar
+          </PillButton>
+        )}
+        <PillButton variant="secondary" className={actionClassName} onClick={props.onStartTour}>
           Fazer a visita guiada
         </PillButton>
       </div>

@@ -77,7 +77,7 @@ void main() {
       : mix(vec3(0.12, 0.34, 0.95), vec3(0.5, 0.76, 1.0), aRandom.x);
   vColor = vec4(mix(co, cp, smoothstep(0.1, 0.7, k)), al);
   float tam =
-    mix(mix(1.35, 1.5, b), (luz > 0.5 ? 1.25 + aRandom.x * 0.9 : 1.35) * uPlanetPointScale, k) +
+    mix(mix(1.45, 1.7, b), (luz > 0.5 ? 1.25 + aRandom.x * 0.9 : 1.35) * uPlanetPointScale, k) +
     e * 0.7;
   gl_PointSize = max(1.0, tam * uPixelScale);
   if (al < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
 import { NameLogo } from "@/modules/opening";
 import { LineIcon } from "@/shared/ui/LineIcon";
+import { SoundControl, type SoundControlProps } from "./SoundControl";
 
 interface JourneyHeaderProps {
   isVisible: boolean;
   isNimbaEnabled: boolean;
-  isSoundEnabled: boolean;
   isMenuOpen: boolean;
   canRepeat: boolean;
   onToggleNimba: () => void;
   onRepeat: () => void;
-  onToggleSound: () => void;
+  sound: SoundControlProps;
   onToggleMenu: () => void;
 }
 
@@ -23,7 +23,7 @@ function CollapsibleLabel({ children }: { children: ReactNode }) {
 }
 
 export function JourneyHeader(props: JourneyHeaderProps) {
-  const { isVisible, isNimbaEnabled, isSoundEnabled, isMenuOpen, canRepeat } = props;
+  const { isVisible, isNimbaEnabled, isMenuOpen, canRepeat, sound } = props;
 
   return (
     <header
@@ -55,18 +55,7 @@ export function JourneyHeader(props: JourneyHeaderProps) {
         </LineIcon>
         <CollapsibleLabel>Repetir fala</CollapsibleLabel>
       </button>
-      <button
-        type="button"
-        aria-pressed={isSoundEnabled}
-        className={buttonClassName}
-        onClick={props.onToggleSound}
-      >
-        <LineIcon>
-          {isSoundEnabled && <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3" />}
-          <path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" />
-        </LineIcon>
-        <CollapsibleLabel>{isSoundEnabled ? "Som ligado" : "Som desligado"}</CollapsibleLabel>
-      </button>
+      <SoundControl {...sound} buttonClassName={buttonClassName} />
       <button
         type="button"
         aria-expanded={isMenuOpen}

@@ -32,7 +32,7 @@ export class CodeParticles {
   private readonly codeFontFamily: string;
 
   constructor(options: CodeParticlesOptions) {
-    this.count = options.isCompact ? 42000 : 90000;
+    this.count = options.isCompact ? 30000 : 64000;
     this.codeFontFamily = options.codeFontFamily;
     this.object = new Points(
       this.createGeometry(options.planetMaps),

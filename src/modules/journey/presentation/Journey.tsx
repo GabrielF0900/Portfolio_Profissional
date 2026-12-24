@@ -32,7 +32,7 @@ import {
 import { useLastValue } from "@/shared/state/use-last-value";
 import { useStore } from "@/shared/state/use-store";
 import { InertArea } from "@/shared/ui/InertArea";
-import type { JourneyPhase, OpenDetail } from "../application/journey-state";
+import { getSectionInView, type JourneyPhase, type OpenDetail } from "../application/journey-state";
 import type { JourneySection, SectionId } from "../domain/journey-section";
 import type { SectionTour } from "../domain/section-tour";
 import { aboutTourData } from "../infrastructure/about-tour-data";
@@ -47,9 +47,11 @@ import { JourneyHeader } from "./JourneyHeader";
 import { SceneLabelLayer } from "./SceneLabelLayer";
 import { SectionMenu } from "./SectionMenu";
 import { SectionNavigation } from "./SectionNavigation";
+import { SectionRail } from "./SectionRail";
 import { SkipButton } from "./SkipButton";
 import { TextVersionFrame } from "./TextVersionFrame";
 import { useJourneyScene } from "./use-journey-scene";
+import { useSoundPreferences } from "./use-sound-preferences";
 
 const NEXT_KEYS = ["ArrowDown", "ArrowRight", "PageDown"];
 const PREVIOUS_KEYS = ["ArrowUp", "ArrowLeft", "PageUp"];
@@ -90,6 +92,7 @@ function getCenterOnScreen(element: HTMLElement): { x: number; y: number } {
 export function Journey({ children }: { children: ReactNode }) {
   const { surfaceRef, canvasRef, labelsRef, hotspotsRef, sceneRef, journey, captions } =
     useJourneyScene();
+  useSoundPreferences(journey);
   const state = useStore(journey, (current) => current);
   const canRepeat = useStore(captions, (current) => current.canRepeat);
   const { panel, phase, stopIndex, isMenuOpen, openDetail, textVersionSection } = state;
@@ -150,7 +153,9 @@ export function Journey({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    const handleKeyDown = ({ key }: KeyboardEvent) => {
+    const handleKeyDown = ({ key, target }: KeyboardEvent) => {
+      /* nos controles de volume, as setas mudam o volume */
+      if (target instanceof HTMLInputElement) return;
       const { phase: currentPhase, isMenuOpen: isOpen, ...current } = journey.getState();
       if (current.textVersionSection) return;
       if (current.openDetail) {
@@ -203,12 +208,19 @@ export function Journey({ children }: { children: ReactNode }) {
           <JourneyHeader
             isVisible={state.isHeaderVisible}
             isNimbaEnabled={state.isNimbaEnabled}
-            isSoundEnabled={state.isSoundEnabled}
             isMenuOpen={isMenuOpen}
             canRepeat={canRepeat}
             onToggleNimba={() => sceneRef.current?.director.toggleNimba()}
             onRepeat={() => sceneRef.current?.director.repeatNarration()}
-            onToggleSound={() => sceneRef.current?.director.toggleSound()}
+            sound={{
+              isEnabled: state.isSoundEnabled,
+              levels: state.soundLevels,
+              onToggle: () => sceneRef.current?.director.toggleSound(),
+              onChangeLevel: (channel, level) =>
+                sceneRef.current?.director.setSoundLevel(channel, level),
+              onFinishChange: () => sceneRef.current?.playTap(),
+              onReset: () => sceneRef.current?.director.resetSoundLevels(),
+            }}
             onToggleMenu={() => setMenuOpen(!isMenuOpen)}
           />
           <LoadingScreen
@@ -252,6 +264,10 @@ export function Journey({ children }: { children: ReactNode }) {
             isVisible={panel === "exploring"}
             moonPhaseIndex={state.moonPhaseIndex}
             onChooseMoonPhase={(index) => sceneRef.current?.director.chooseMoonPhase(index)}
+            chosenPlanet={state.chosenPlanet}
+            isFollowingStation={state.isFollowingStation}
+            onChoosePlanet={(planet) => sceneRef.current?.director.choosePlanet(planet)}
+            onToggleStationFlight={() => sceneRef.current?.director.toggleStationFlight()}
             onEruption={() => sceneRef.current?.director.triggerSolarEruption()}
             onStartTour={startTour}
           />
@@ -296,6 +312,11 @@ export function Journey({ children }: { children: ReactNode }) {
             stopIndex={stopIndex}
             onStep={(direction) => sceneRef.current?.director.currentVisit?.step(direction)}
             onSelectStop={(index) => sceneRef.current?.director.currentVisit?.goTo(index)}
+          />
+          <SectionRail
+            isVisible={state.isHeaderVisible && !isMenuOpen}
+            currentSection={getSectionInView(phase)}
+            onSelect={selectSection}
           />
           <SectionMenu
             isOpen={isMenuOpen}

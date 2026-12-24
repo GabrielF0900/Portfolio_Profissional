@@ -8,6 +8,7 @@ export interface SceneLabelElements {
   moon: HTMLElement;
   sun: HTMLElement;
   magneticField: HTMLElement;
+  station: HTMLElement;
 }
 
 interface ScreenPoint {
@@ -16,6 +17,8 @@ interface ScreenPoint {
 }
 
 const EDGE_MARGIN = 10;
+/** Espaço do indicador de seções, na borda direita das telas largas. */
+const RAIL_WIDTH = 104;
 
 /** Nome da cidade marcada no planeta. */
 export interface LocationLabel {
@@ -31,7 +34,12 @@ function placeLabel(
   offsetY = 0,
 ): void {
   const halfWidth = element.offsetWidth / 2 + EDGE_MARGIN;
-  const left = clamp(((x + 1) * viewport.width) / 2, halfWidth, viewport.width - halfWidth);
+  const railWidth = viewport.isNarrow ? 0 : RAIL_WIDTH;
+  const left = clamp(
+    ((x + 1) * viewport.width) / 2,
+    halfWidth,
+    viewport.width - halfWidth - railWidth,
+  );
   const top = ((1 - y) * viewport.height) / 2 + offsetY;
   element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translateX(-50%)`;
 }
@@ -51,10 +59,11 @@ export class SceneLabels {
     private readonly space: SpaceScene,
   ) {}
 
-  update(frame: FrameContext, locationLabel: LocationLabel | null): void {
+  update(frame: FrameContext, locationLabel: LocationLabel | null, showsStation: boolean): void {
     this.updateLocation(frame, locationLabel);
     this.updateMoon(frame.viewport);
     this.updateMagneticField(frame);
+    this.updateStation(frame, showsStation);
   }
 
   hideAll(): void {
@@ -75,12 +84,24 @@ export class SceneLabels {
   }
 
   private updateMoon(viewport: Viewport): void {
-    const { moon } = this.space;
-    const anchor = moon?.labelAnchor;
-    const name = moon?.cycle.visibleName ?? "";
+    const { moon, planets } = this.space;
+    const planetDisc = planets.closePlanet;
+    const anchor = planetDisc?.labelAnchor ?? moon?.labelAnchor;
+    const name = planetDisc
+      ? `${planetDisc.planet.name}. ${planetDisc.planet.comparison}`
+      : (moon?.cycle.visibleName ?? "");
     setText(this.elements.moon, name);
     setVisible(this.elements.moon, Boolean(anchor && name));
     if (anchor) placeLabel(this.elements.moon, anchor, viewport, EDGE_MARGIN);
+  }
+
+  private updateStation({ camera, viewport }: FrameContext, isShown: boolean): void {
+    const { station } = this.elements;
+    /* em telas estreitas, a legenda da Lua já ocupa o espaço */
+    const point = isShown && !viewport.isNarrow ? (this.space.station?.projectToScreen(camera) ?? null) : null;
+    const isOnScreen = point !== null && Math.abs(point.x) < 0.94 && Math.abs(point.y) < 0.9;
+    setVisible(station, isOnScreen);
+    if (point) placeLabel(station, point, viewport);
   }
 
   private updateMagneticField({ camera, viewport }: FrameContext): void {

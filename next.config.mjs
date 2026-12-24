@@ -13,8 +13,8 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: "/favicon-gabriel.svg",
-        destination: "/icons/favicon-gabriel.svg",
+        source: "/:folder(icons)?/favicon-gabriel.svg",
+        destination: "/icons/favicon.svg",
         permanent: true,
       },
     ];

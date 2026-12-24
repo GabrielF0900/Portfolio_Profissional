@@ -6,12 +6,12 @@ import { NamePlate } from "./name-lettering/NamePlate";
 
 /** Distância do plano em que o código e o nome são desenhados. */
 const SCREEN_PLANE_DISTANCE = 5;
-const CODE_COMPLETE_AT = 0.55;
-const NAME_STARTS_AT = 0.56;
-const NAME_DURATION = 0.435;
+/** O código termina de aparecer um pouco antes do fim, para ser lido inteiro. */
+const CODE_COMPLETE_AT = 0.92;
+const NAME_SECONDS = 2.6;
 
 export interface OpeningView {
-  /** De 0 a 1: o código aparece e se transforma no nome. */
+  /** De 0 a 1: o código aparece. Completo, ele se transforma no nome. */
   loadingProgress: number;
   /** Segundos desde a partida, ou null antes dela. */
   secondsSinceDeparture: number | null;
@@ -44,9 +44,16 @@ export class OpeningScene {
     this.placeParticles(frame, centerOffset);
   }
 
+  /**
+   * O nome só começa depois de tudo carregado e anda no próprio tempo. Assim nenhuma cena
+   * em preparo disputa o processador com as partículas.
+   */
   private formName(frame: FrameContext, loadingProgress: number): void {
     const { uniforms } = this.particles;
-    this.nameProgress = clamp((loadingProgress - NAME_STARTS_AT) / NAME_DURATION);
+    if (loadingProgress >= 1) {
+      const step = frame.prefersReducedMotion ? 1 : frame.deltaSeconds / NAME_SECONDS;
+      this.nameProgress = Math.min(1, this.nameProgress + step);
+    }
     this.nameOpacity +=
       (Number(this.isNameFormed) - this.nameOpacity) * easeFactor(frame.deltaSeconds, 2.6);
 

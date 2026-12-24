@@ -4,7 +4,9 @@ import type { ContactStop } from "@/modules/contact";
 import type { ExperienceStop } from "@/modules/experience";
 import { narrations, type NarrationId, type Narrator, type NimbaShape } from "@/modules/guide";
 import type { ProjectStop } from "@/modules/projects";
+import type { PlanetId } from "@/modules/space";
 import type { TechnologyStop } from "@/modules/technologies";
+import { DEFAULT_SOUND_LEVELS, type SoundChannel } from "@/shared/audio/sound-levels";
 import type { Store } from "@/shared/state/create-store";
 import type { Timeline } from "@/shared/time/Timeline";
 import type { CameraPoseId } from "../domain/camera-pose";
@@ -157,12 +159,13 @@ export class JourneyDirector {
 
   depart(): void {
     const { store, timeline, sound } = this.deps;
-    const { isReady, hasDeparted, isSoundEnabled } = store.getState();
+    const { isReady, hasDeparted, isSoundEnabled, soundLevels } = store.getState();
     if (!isReady || hasDeparted) return;
 
     this.departureTime = timeline.time;
-    sound.start();
+    sound.setLevels(soundLevels);
     sound.setEnabled(isSoundEnabled);
+    sound.start();
     void sound.preloadRecordings(narrationUrls);
     void sound.loadSeaRecording(SEA_RECORDING_URL);
 
@@ -371,6 +374,24 @@ export class JourneyDirector {
     sound.setEnabled(isSoundEnabled);
   }
 
+  /** Mexer no volume com o som desligado mostra que a pessoa quer ouvir de novo. */
+  setSoundLevel(channel: SoundChannel, level: number): void {
+    const { store, sound } = this.deps;
+    const { soundLevels, isSoundEnabled } = store.getState();
+    const levels = { ...soundLevels, [channel]: level };
+    store.setState({ soundLevels: levels, isSoundEnabled: true });
+    sound.setLevels(levels);
+    if (!isSoundEnabled) sound.setEnabled(true);
+  }
+
+  resetSoundLevels(): void {
+    const { store, sound } = this.deps;
+    store.setState({ soundLevels: DEFAULT_SOUND_LEVELS, isSoundEnabled: true });
+    sound.setLevels(DEFAULT_SOUND_LEVELS);
+    sound.setEnabled(true);
+    sound.playTap();
+  }
+
   triggerSolarEruption(): void {
     this.deps.sound.playTap();
     this.deps.sky.triggerSolarEruption();
@@ -379,6 +400,23 @@ export class JourneyDirector {
   chooseMoonPhase(index: number): void {
     this.deps.sound.playTap();
     this.deps.sky.chooseMoonPhase(index);
+  }
+
+  /** Traz um planeta para perto, no lugar da Lua. Sem planeta, a Lua volta. */
+  choosePlanet(chosenPlanet: PlanetId | null): void {
+    this.deps.sound.playTap();
+    this.deps.store.setState({ chosenPlanet });
+  }
+
+  /** A câmera voa ao lado da Estação Espacial Internacional, ou volta ao planeta inteiro. */
+  toggleStationFlight(): void {
+    const { store, sound, narrator } = this.deps;
+    const isFollowingStation = !store.getState().isFollowingStation;
+    narrator.forgetContinuation();
+    narrator.hush();
+    this.isNimbaPresent = false;
+    store.setState({ isFollowingStation, chosenPlanet: null });
+    sound.playTravel();
   }
 
   private arriveInSalvador(): void {
@@ -530,6 +568,8 @@ export class JourneyDirector {
       nameOriginStep: null,
       stopIndex: null,
       openDetail: null,
+      chosenPlanet: null,
+      isFollowingStation: false,
     });
     this.surface.isVeiled = false;
   }

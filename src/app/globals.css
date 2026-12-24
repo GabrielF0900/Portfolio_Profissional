@@ -30,6 +30,28 @@
     @apply font-semibold underline decoration-mist/60 underline-offset-4 transition-colors hover:text-amber;
   }
 
+  .volume-slider {
+    @apply h-11 w-full cursor-pointer appearance-none bg-transparent bg-no-repeat;
+    background-image: linear-gradient(theme("colors.amber"), theme("colors.amber"));
+    background-clip: content-box;
+    padding: 19px 0;
+    --track: rgb(150 200 255 / 0.28);
+    box-shadow: none;
+    background-origin: content-box;
+    border-radius: 999px;
+    background-color: var(--track);
+  }
+
+  .volume-slider::-webkit-slider-thumb {
+    @apply size-5 appearance-none rounded-full bg-white;
+    box-shadow: 0 0 0 4px rgb(255 176 112 / 0.35);
+  }
+
+  .volume-slider::-moz-range-thumb {
+    @apply size-5 rounded-full border-0 bg-white;
+    box-shadow: 0 0 0 4px rgb(255 176 112 / 0.35);
+  }
+
   .text-shadow-dark {
     text-shadow:
       0 0 18px #000,
