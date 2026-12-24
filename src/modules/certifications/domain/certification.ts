@@ -1,5 +1,12 @@
 export type CertificationStatus = "earned" | "in-progress";
 
+export interface CertificationImage {
+  /** Selo da credencial, certificado em folha ou marca de quem emitiu. */
+  kind: "badge" | "certificate" | "brand";
+  src: string;
+  alt: string;
+}
+
 export interface Certification {
   slug: string;
   title: string;
@@ -13,7 +20,7 @@ export interface Certification {
   dateLabel: string;
   summary: string;
   keyPoints: string[];
-  image: { src: string; alt: string };
+  image?: CertificationImage;
   /** As principais têm satélite próprio na cena 3D. */
   isMain: boolean;
   credentialUrl?: string;

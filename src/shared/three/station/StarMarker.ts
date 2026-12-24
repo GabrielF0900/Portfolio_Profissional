@@ -24,14 +24,34 @@ function paintName(name: string, fontFamily: string) {
   });
 }
 
+export interface StarMarkerOptions {
+  name: string;
+  /** Ordem da parada, que defasa o pulso de cada estrela. */
+  index: number;
+  position: Vector3;
+  /** Tamanho em relação à estrela comum. */
+  size?: number;
+}
+
+export interface StarMarkerView {
+  brightness: number;
+  showsName: boolean;
+  nameScale: number;
+  /** Altura do nome acima da estrela, antes da escala. */
+  nameOffset?: number;
+}
+
+const DEFAULT_NAME_OFFSET = 0.027;
+
 /** Estrela com o nome de uma parada, para quando ela ainda está longe. */
 export class StarMarker {
   readonly object = new Group();
   private readonly opacity = { value: 0 };
   private readonly nameScale = { value: 1 };
+  private readonly nameOffset = { value: DEFAULT_NAME_OFFSET };
   private readonly name: Mesh;
 
-  constructor(context: StationContext, name: string, index: number, position: Vector3) {
+  constructor(context: StationContext, { name, index, position, size = 1 }: StarMarkerOptions) {
     const star = new Mesh(
       new PlaneGeometry(1, 1),
       new ShaderMaterial({
@@ -40,6 +60,7 @@ export class StarMarker {
           uTime: context.uniforms.uTime,
           uOpacity: this.opacity,
           uIndex: { value: index },
+          uSize: { value: size },
         },
         vertexShader: starVertex,
         fragmentShader: starFragment,
@@ -54,6 +75,7 @@ export class StarMarker {
           uOpacity: this.opacity,
           uPresence: { value: 1 },
           uScale: this.nameScale,
+          uNameOffset: this.nameOffset,
         },
         transparent: true,
         depthWrite: false,
@@ -66,13 +88,11 @@ export class StarMarker {
     this.object.position.copy(position);
   }
 
-  update(
-    deltaSeconds: number,
-    view: { brightness: number; showsName: boolean; nameScale: number },
-  ): void {
+  update(deltaSeconds: number, view: StarMarkerView): void {
     this.opacity.value +=
       (view.brightness - this.opacity.value) * (1 - Math.exp(-deltaSeconds * FADE_SPEED));
     this.nameScale.value = view.nameScale;
+    this.nameOffset.value = view.nameOffset ?? DEFAULT_NAME_OFFSET;
     this.object.visible = this.opacity.value > 0.01;
     this.name.visible = view.showsName;
   }

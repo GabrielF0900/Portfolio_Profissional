@@ -87,4 +87,28 @@ export const narrationsData: Readonly<Record<NarrationId, Narration>> = {
     "rumo-platform",
     "Em 2026 veio a Rumo, uma plataforma educacional criada na extensão universitária, com setenta guias em seis áreas. O projeto rendeu a Gabriel uma carta de recomendação, com o selo do Governo da Bahia.",
   ),
+  "certifications-in-orbit": createNarration(
+    "certifications-in-orbit",
+    "Em volta do planeta estão as certificações de Gabriel. Cada satélite guarda uma credencial, e basta clicar para abrir.",
+  ),
+  "solutions-architect-associate": createNarration(
+    "solutions-architect-associate",
+    "A principal é a AWS Certified Solutions Architect, nível Associate, conquistada em março de 2026. Ela comprova o conhecimento para projetar soluções na nuvem.",
+  ),
+  "cloud-practitioner": createNarration(
+    "cloud-practitioner",
+    "Um mês antes veio a Cloud Practitioner, que comprova os fundamentos da nuvem da Amazon.",
+  ),
+  "aws-restart-program": createNarration(
+    "aws-restart-program",
+    "A formação prática veio do programa AWS re/Start, com a Escola da Nuvem: são 270 horas de nuvem, inteligência artificial e No Code.",
+  ),
+  "certifications-in-progress": createNarration(
+    "certifications-in-progress",
+    "E as próximas já estão em construção. Gabriel estuda para a Developer, nível Associate, e para a Solutions Architect, nível Professional.",
+  ),
+  "other-certificates": createNarration(
+    "other-certificates",
+    "Além dessas, são mais catorze certificados, de Java a Docker e Linux. Todos estão nesta lista.",
+  ),
 };

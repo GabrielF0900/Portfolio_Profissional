@@ -31,6 +31,8 @@ export interface SpaceView {
   verticalShift: number;
   /** Quanto as nuvens baixas se destacam perto da superfície, de 0 a 1. */
   lowCloudsIntensity: number;
+  /** Centro do trecho coberto por elas, em graus. */
+  lowCloudsLongitude: number;
   showsComets: boolean;
   /** De 0 a 1. */
   satellitesOpacity: number;
@@ -161,7 +163,7 @@ export class SpaceScene {
     uniforms.uProximity.value =
       view.lowCloudsIntensity * (1 - smootherStep((camera.position.length() - 1.02) / 0.34));
     this.earth.object.visible = view.planetVisibility > 0.001;
-    this.lowClouds.update();
+    this.lowClouds.update(view.lowCloudsLongitude);
   }
 
   private updateSky(

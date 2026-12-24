@@ -14,13 +14,15 @@ function MainCertification({ certification }: { certification: Certification }) 
 
   return (
     <li className="flex flex-col gap-5 border-t border-mist/20 py-8 sm:flex-row sm:gap-8">
-      <Image
-        src={image.src}
-        alt={image.alt}
-        width={132}
-        height={132}
-        className="h-[132px] w-[132px] shrink-0 object-contain"
-      />
+      {image && (
+        <Image
+          src={image.src}
+          alt={image.alt}
+          width={132}
+          height={132}
+          className="h-[132px] w-[132px] shrink-0 object-contain"
+        />
+      )}
       <div>
         <h3 className="text-2xl font-light">{title}</h3>
         <p className="mt-1">{level ?? issuer}</p>

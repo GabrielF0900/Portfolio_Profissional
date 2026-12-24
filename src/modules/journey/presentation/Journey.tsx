@@ -3,6 +3,12 @@
 import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { aboutStops, AboutStopPanels, profile } from "@/modules/about";
 import {
+  CertificationDetailSheet,
+  certificationDetails,
+  certificationStops,
+  CertificationStopPanels,
+} from "@/modules/certifications";
+import {
   ExperienceDetailSheets,
   experienceDetails,
   experienceStops,
@@ -17,6 +23,7 @@ import type { JourneyPhase } from "../application/journey-state";
 import type { JourneySection, SectionId } from "../domain/journey-section";
 import type { SectionTour } from "../domain/section-tour";
 import { aboutTourData } from "../infrastructure/about-tour-data";
+import { certificationsTourData } from "../infrastructure/certifications-tour-data";
 import { experienceTourData } from "../infrastructure/experience-tour-data";
 import { DetailHotspotLayer } from "./DetailHotspotLayer";
 import { ExplorePanel } from "./ExplorePanel";
@@ -34,7 +41,9 @@ const SCREEN_CENTER = { x: 50, y: 50 };
 const tours: Partial<Record<JourneyPhase, SectionTour>> = {
   about: aboutTourData,
   experience: experienceTourData,
+  certifications: certificationsTourData,
 };
+const sceneDetails = [...experienceDetails, ...certificationDetails];
 
 function getCaptionPlacement(phase: JourneyPhase, isDetailOpen: boolean): CaptionPlacement {
   if (isDetailOpen) return "detail";
@@ -84,12 +93,25 @@ export function Journey({ children }: { children: ReactNode }) {
       return;
     }
     setMenuOpen(false);
-    if (section.id === "inicio") sceneRef.current?.director.restart();
-    else if (section.id === "experiencia") sceneRef.current?.director.startExperience();
+    const director = sceneRef.current?.director;
+    if (section.id === "inicio") director?.restart();
+    else if (section.id === "experiencia") director?.startOrbitalSection("experience");
+    else if (section.id === "certificacoes") director?.startOrbitalSection("certifications");
     else startTour();
   };
   const openDetailFrom = (id: string, { currentTarget }: MouseEvent<HTMLElement>) =>
     sceneRef.current?.director.openDetail({ id, origin: getCenterOnScreen(currentTarget) });
+
+  const detailControls = {
+    openDetailId: openDetail?.id ?? null,
+    origin: detailOrigin,
+    onOpen: (id: string) => sceneRef.current?.director.openDetail({ id, origin: detailOrigin }),
+    onClose: () => sceneRef.current?.director.closeDetail(),
+    onRepeatNarration:
+      state.isNimbaEnabled && canRepeat
+        ? () => sceneRef.current?.director.repeatNarration()
+        : undefined,
+  };
 
   useEffect(() => {
     const handleKeyDown = ({ key }: KeyboardEvent) => {
@@ -135,7 +157,7 @@ export function Journey({ children }: { children: ReactNode }) {
           />
           <SceneLabelLayer ref={labelsRef} />
           <DetailHotspotLayer
-            details={experienceDetails}
+            details={sceneDetails}
             buttonsRef={hotspotsRef}
             onFocusDetail={(id) => sceneRef.current?.focusDetail(id)}
             onOpenDetail={openDetailFrom}
@@ -195,7 +217,13 @@ export function Journey({ children }: { children: ReactNode }) {
             visibleStop={getVisibleStop("experience", experienceStops)}
             onOpenDetail={openDetailFrom}
             onReturnToPlanet={explore}
-            onReadNextSection={() => openTextVersion("certificacoes")}
+          />
+          <CertificationStopPanels
+            visibleStop={getVisibleStop("certifications", certificationStops)}
+            onFocusDetail={(id) => sceneRef.current?.focusDetail(id)}
+            onOpenDetail={openDetailFrom}
+            onReturnToPlanet={explore}
+            onReadNextSection={() => openTextVersion("projetos")}
           />
           <SectionNavigation
             tour={tour}
@@ -209,17 +237,8 @@ export function Journey({ children }: { children: ReactNode }) {
             onOpenTextVersion={openTextVersion}
           />
         </InertArea>
-        <ExperienceDetailSheets
-          openDetailId={openDetail?.id ?? null}
-          origin={detailOrigin}
-          onOpen={(id) => sceneRef.current?.director.openDetail({ id, origin: detailOrigin })}
-          onClose={() => sceneRef.current?.director.closeDetail()}
-          onRepeatNarration={
-            state.isNimbaEnabled && canRepeat
-              ? () => sceneRef.current?.director.repeatNarration()
-              : undefined
-          }
-        />
+        <ExperienceDetailSheets {...detailControls} />
+        <CertificationDetailSheet {...detailControls} />
         <Captions
           captions={captions}
           placement={getCaptionPlacement(phase, openDetail !== null)}

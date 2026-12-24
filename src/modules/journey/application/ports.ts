@@ -32,3 +32,9 @@ export interface SectionStage<StopId extends string> {
   showStop: (stop: StopId, seconds: number) => void;
   depart: (seconds: number) => void;
 }
+
+/** Seção em volta do planeta, que pode passar a câmera direto para a seguinte. */
+export interface OrbitalStage<StopId extends string> extends SectionStage<StopId> {
+  /** Apaga a cena e segura a câmera até a próxima seção assumir. */
+  handOver: () => void;
+}

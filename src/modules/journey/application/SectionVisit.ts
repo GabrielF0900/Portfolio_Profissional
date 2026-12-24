@@ -23,6 +23,8 @@ export interface SectionVisitPlan<StopId extends string> {
 /** Comandos que valem para a visita de qualquer seção. */
 export interface SectionVisitControls {
   readonly canStep: boolean;
+  /** Entra na seção pela primeira parada. */
+  begin: () => void;
   goTo: (index: number) => void;
   step: (direction: 1 | -1) => void;
   continueWithoutGuide: () => void;

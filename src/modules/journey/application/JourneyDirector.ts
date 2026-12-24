@@ -1,12 +1,27 @@
 import type { AboutStop } from "@/modules/about";
+import type { CertificationStop } from "@/modules/certifications";
 import type { ExperienceStop } from "@/modules/experience";
 import { narrations, type NarrationId, type Narrator, type NimbaShape } from "@/modules/guide";
 import type { Store } from "@/shared/state/create-store";
 import type { Timeline } from "@/shared/time/Timeline";
 import type { CameraPoseId } from "../domain/camera-pose";
 import type { SectionTour } from "../domain/section-tour";
-import type { JourneyPhase, JourneyState, OpenDetail } from "./journey-state";
-import type { JourneyCamera, JourneySky, JourneySound, SectionStage } from "./ports";
+import {
+  hasNimbaInCorner,
+  isOrbitalPhase,
+  orbitalPhases,
+  type JourneyPhase,
+  type JourneyState,
+  type OpenDetail,
+  type OrbitalPhase,
+} from "./journey-state";
+import type {
+  JourneyCamera,
+  JourneySky,
+  JourneySound,
+  OrbitalStage,
+  SectionStage,
+} from "./ports";
 import { SectionVisit, type SectionVisitControls } from "./SectionVisit";
 
 export interface JourneyDirectorDependencies {
@@ -18,8 +33,10 @@ export interface JourneyDirectorDependencies {
   sky: JourneySky;
   salvador: SectionStage<AboutStop>;
   aboutTour: SectionTour<AboutStop, NarrationId>;
-  experience: SectionStage<ExperienceStop>;
+  experience: OrbitalStage<ExperienceStop>;
   experienceTour: SectionTour<ExperienceStop, NarrationId>;
+  certifications: OrbitalStage<CertificationStop>;
+  certificationsTour: SectionTour<CertificationStop, NarrationId>;
   prefersReducedMotion: boolean;
 }
 
@@ -44,7 +61,7 @@ export class JourneyDirector {
   /** Nuvens cobrem a tela enquanto a cena muda. */
   isVeiled = false;
   private readonly aboutVisit: SectionVisit<AboutStop>;
-  private readonly experienceVisit: SectionVisit<ExperienceStop>;
+  private readonly orbitalVisits: Readonly<Record<OrbitalPhase, SectionVisitControls>>;
   private departureTime: number | null = null;
   private hasPresentedSky = false;
   /** O que fazer depois de subir de Salvador. Existe só durante a subida. */
@@ -55,21 +72,31 @@ export class JourneyDirector {
       {
         tour: deps.aboutTour,
         stage: deps.salvador,
-        onComplete: () => this.startExperience(),
+        onComplete: () => this.startOrbitalSection("experience"),
       },
       deps,
     );
-    this.experienceVisit = new SectionVisit(
-      { tour: deps.experienceTour, stage: deps.experience },
-      deps,
-    );
+    this.orbitalVisits = {
+      experience: new SectionVisit(
+        {
+          tour: deps.experienceTour,
+          stage: deps.experience,
+          onComplete: () => this.startOrbitalSection("certifications"),
+        },
+        deps,
+      ),
+      certifications: new SectionVisit(
+        { tour: deps.certificationsTour, stage: deps.certifications },
+        deps,
+      ),
+    };
   }
 
   /** Visita da seção em cena, ou null fora das seções. */
   get currentVisit(): SectionVisitControls | null {
     const visits: Partial<Record<JourneyPhase, SectionVisitControls>> = {
       about: this.aboutVisit,
-      experience: this.experienceVisit,
+      ...this.orbitalVisits,
     };
     return visits[this.deps.store.getState().phase] ?? null;
   }
@@ -148,23 +175,27 @@ export class JourneyDirector {
     timeline.after(descentStart + this.pace(4.8, 0.9), () => this.arriveInSalvador());
   }
 
-  /** Sai de onde estiver e segue as rotas de luz da seção Experiência. */
-  startExperience(): void {
+  /** Sai de onde estiver e segue até uma das seções em volta do planeta. */
+  startOrbitalSection(section: OrbitalPhase): void {
     if (this.place === "salvador") {
-      this.leaveSalvador(() => this.startExperience());
+      this.leaveSalvador(() => this.startOrbitalSection(section));
       return;
     }
-    const { store } = this.deps;
-    if (store.getState().phase === "experience") {
-      this.experienceVisit.goTo(0);
+    const { store, camera, sound } = this.deps;
+    const { phase, isNimbaEnabled } = store.getState();
+    const visit = this.orbitalVisits[section];
+    if (phase === section) {
+      visit.goTo(0);
       return;
     }
-    const flightSeconds = this.deps.camera.isNearSurface ? 8 : 6;
-    this.beginScene();
-    store.setState({ phase: "experience" });
-    this.isNimbaPresent = store.getState().isNimbaEnabled;
-    this.travelTo("routes", flightSeconds);
-    this.experienceVisit.begin();
+    const flightSeconds = camera.isNearSurface ? 8 : 6;
+    this.beginScene(section);
+    store.setState({ phase: section });
+    this.isNimbaPresent = isNimbaEnabled;
+    /* de uma seção para outra, a câmera do planeta já está no lugar */
+    if (isOrbitalPhase(phase)) sound.playTravel();
+    else this.travelTo("routes", flightSeconds);
+    visit.begin();
   }
 
   exploreFreely(): void {
@@ -207,7 +238,7 @@ export class JourneyDirector {
     const { store, narrator } = this.deps;
     const { isNimbaEnabled, phase, hasDeparted } = store.getState();
     const isEnabled = !isNimbaEnabled;
-    const isVisiting = ["exploring", "salvador", "about", "experience"].includes(phase);
+    const isVisiting = hasNimbaInCorner(phase);
 
     store.setState({ isNimbaEnabled: isEnabled });
     narrator.isMuted = !isEnabled;
@@ -337,11 +368,9 @@ export class JourneyDirector {
   }
 
   /** Limpa o que restou da cena anterior antes de começar outra. */
-  private beginScene(): void {
-    const { store, timeline, narrator, experience } = this.deps;
-    if (store.getState().phase === "experience") {
-      experience.depart(this.pace(SECTION_DEPARTURE_SECONDS, 0.4));
-    }
+  private beginScene(destination?: OrbitalPhase): void {
+    const { store, timeline, narrator } = this.deps;
+    this.leaveOrbitalSections(destination);
     timeline.clear();
     narrator.forgetContinuation();
     narrator.hush();
@@ -354,6 +383,16 @@ export class JourneyDirector {
       openDetail: null,
     });
     this.isVeiled = false;
+  }
+
+  /** Seções anteriores ao destino esperam a câmera dele chegar. As outras voltam ao planeta. */
+  private leaveOrbitalSections(destination?: OrbitalPhase): void {
+    const destinationIndex = destination ? orbitalPhases.indexOf(destination) : -1;
+    orbitalPhases.forEach((phase, index) => {
+      if (phase === destination) return;
+      if (index < destinationIndex) this.deps[phase].handOver();
+      else this.deps[phase].depart(this.pace(SECTION_DEPARTURE_SECONDS, 0.4));
+    });
   }
 
   private travelTo(pose: CameraPoseId, seconds: number): void {

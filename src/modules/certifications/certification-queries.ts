@@ -4,6 +4,7 @@ import { StaticCertificationRepository } from "./infrastructure/static-certifica
 
 const repository = new StaticCertificationRepository();
 
+export const listAllCertifications = () => useCases.listAllCertifications(repository);
 export const listMainCertifications = () => useCases.listMainCertifications(repository);
 export const listCertificationsInProgress = () =>
   useCases.listCertificationsInProgress(repository);

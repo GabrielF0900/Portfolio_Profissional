@@ -5,7 +5,7 @@ import lowCloudsFragment from "./shaders/low-clouds.frag.glsl";
 
 /** Metade do lado do trecho coberto, em graus. */
 const HALF_PATCH = 44;
-const CENTER_LONGITUDE = -48;
+const INITIAL_LONGITUDE = -48;
 const CENTER_LATITUDE = 2;
 
 const layers = [
@@ -21,8 +21,11 @@ export class LowClouds {
     this.object.add(...layers.map((layer) => this.createLayer(layer)));
   }
 
-  update(): void {
+  /** O trecho só muda de lugar enquanto está invisível. */
+  update(centerLongitude: number): void {
     this.object.visible = this.uniforms.uProximity.value > 0.01;
+    if (this.object.visible) return;
+    this.object.rotation.y = MathUtils.degToRad(centerLongitude - INITIAL_LONGITUDE);
   }
 
   private createLayer({ radius, patternScale, seed }: (typeof layers)[number]): Mesh {
@@ -30,7 +33,7 @@ export class LowClouds {
       radius,
       64,
       64,
-      MathUtils.degToRad(CENTER_LONGITUDE + 90 - HALF_PATCH),
+      MathUtils.degToRad(INITIAL_LONGITUDE + 90 - HALF_PATCH),
       MathUtils.degToRad(HALF_PATCH * 2),
       MathUtils.degToRad(90 - CENTER_LATITUDE - HALF_PATCH),
       MathUtils.degToRad(HALF_PATCH * 2),

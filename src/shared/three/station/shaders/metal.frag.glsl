@@ -1,10 +1,10 @@
 varying vec3 vColor, vNormal, vWorldPosition, vViewNormal, vObjectPosition;
-uniform sampler2D uNoise;
 uniform vec3 uCameraPosition;
 uniform float uOpacity;
 void main() {
-  vec3 N = normalize(vNormal),
-    E = normalize(vViewNormal),
+  vec3 bump = getSurfaceBump(vObjectPosition);
+  vec3 N = normalize(vNormal + bump),
+    E = normalize(vViewNormal + bump),
     v = normalize(uCameraPosition - vWorldPosition);
   if (E.z < 0.0) {
     E = -E;

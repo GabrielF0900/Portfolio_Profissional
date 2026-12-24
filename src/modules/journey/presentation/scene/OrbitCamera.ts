@@ -72,12 +72,14 @@ export class OrbitCamera implements JourneyCamera {
   private isDragging = false;
   private readonly pointer = { x: 0, y: 0 };
   private readonly smoothPointer = { x: 0, y: 0 };
+  /** Deslocamento atual do centro da imagem, já com as seções em cena. */
+  private viewOffset = { x: 0, y: 0 };
   private readonly skyMatrix = new Matrix4();
   private readonly stepMatrix = new Matrix4();
   private readonly skyOrientation = new Quaternion();
   private readonly sectionSkyOrientation = new Quaternion();
-  /** Câmera da seção em órbita, enquanto ela estiver em cena. */
-  private sectionView: SectionCameraView | null = null;
+  /** Câmeras das seções em órbita que estão em cena, da primeira para a última. */
+  private sectionViews: readonly SectionCameraView[] = [];
 
   constructor(
     private viewport: Viewport,
@@ -113,12 +115,13 @@ export class OrbitCamera implements JourneyCamera {
   get sunPosition(): GeographicPoint {
     const manualLongitude = this.poseId === "exploring" ? 0 : this.manual.longitude;
     const longitude = this.pose.longitude + manualLongitude + this.pose.sunLongitude;
-    if (!this.sectionView) return { latitude: this.pose.sunLatitude, longitude };
-    const { presence, sunLongitude } = this.sectionView;
-    return {
-      latitude: lerp(this.pose.sunLatitude, SECTION_SUN_LATITUDE, presence),
-      longitude: longitude + normalizeAngle(sunLongitude - longitude) * presence,
-    };
+    return this.sectionViews.reduce<GeographicPoint>(
+      (sun, { presence, sunLongitude }) => ({
+        latitude: lerp(sun.latitude, SECTION_SUN_LATITUDE, presence),
+        longitude: sun.longitude + normalizeAngle(sunLongitude - sun.longitude) * presence,
+      }),
+      { latitude: this.pose.sunLatitude, longitude },
+    );
   }
 
   flyTo(poseId: CameraPoseId, seconds: number): void {
@@ -171,9 +174,9 @@ export class OrbitCamera implements JourneyCamera {
     if (this.poseId === "exploring") this.manual.zoom = clamp(this.manual.zoom + amount, -0.55, 0.6);
   }
 
-  /** Uma seção em órbita assume a câmera aos poucos, conforme a sua presença. */
-  update(deltaSeconds: number, sectionView: SectionCameraView | null): void {
-    this.sectionView = sectionView && sectionView.presence > 0 ? sectionView : null;
+  /** Cada seção em órbita assume a câmera aos poucos, conforme a sua presença. */
+  update(deltaSeconds: number, sectionViews: readonly SectionCameraView[]): void {
+    this.sectionViews = sectionViews;
     if (this.flightProgress < 1) this.advanceFlight(deltaSeconds);
     else this.drift(deltaSeconds);
 
@@ -181,7 +184,7 @@ export class OrbitCamera implements JourneyCamera {
     this.smoothPointer.x += (this.pointer.x - this.smoothPointer.x) * ease;
     this.smoothPointer.y += (this.pointer.y - this.smoothPointer.y) * ease;
     this.placeCamera();
-    if (this.sectionView) this.approachSection(this.sectionView);
+    this.sectionViews.forEach((view) => this.approachSection(view));
     this.rotateSky();
   }
 
@@ -238,7 +241,7 @@ export class OrbitCamera implements JourneyCamera {
 
   /** Mistura as duas câmeras, com a altura em escala logarítmica para não atravessar o chão. */
   private approachSection({ position, quaternion, offset, presence }: SectionCameraView): void {
-    const { camera, pose } = this;
+    const { camera, viewOffset } = this;
     const altitude = Math.exp(
       lerp(Math.log(camera.position.length() - 1), Math.log(position.length() - 1), presence),
     );
@@ -250,14 +253,15 @@ export class OrbitCamera implements JourneyCamera {
     camera.quaternion.slerp(quaternion, presence);
     camera.near = SECTION_NEAR_PLANE;
     this.updateProjection(
-      lerp(pose.offsetX, offset.x, presence),
-      lerp(pose.offsetY, offset.y, presence),
+      lerp(viewOffset.x, offset.x, presence),
+      lerp(viewOffset.y, offset.y, presence),
     );
   }
 
   /** Desloca o centro da imagem para abrir espaço aos textos. */
   private updateProjection(offsetX: number, offsetY: number): void {
     const { camera } = this;
+    this.viewOffset = { x: offsetX, y: offsetY };
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8] = -offsetX;
@@ -267,13 +271,13 @@ export class OrbitCamera implements JourneyCamera {
 
   /** O céu gira por conta própria, para Andrômeda ficar no lugar certo em cada cena. */
   private rotateSky(): void {
-    const { pose, manual, skyMatrix, stepMatrix, sectionView } = this;
+    const { pose, manual, skyMatrix, stepMatrix, sectionViews } = this;
     this.aimSky({ x: pose.skyX, y: pose.skyY }, { x: pose.offsetX, y: pose.offsetY });
     skyMatrix
       .multiply(stepMatrix.makeRotationX(MathUtils.degToRad(manual.latitude)))
       .multiply(stepMatrix.makeRotationY(MathUtils.degToRad(-manual.longitude)));
 
-    if (sectionView) {
+    for (const sectionView of sectionViews) {
       this.skyOrientation.setFromRotationMatrix(skyMatrix);
       this.aimSky(sectionView.sky, sectionView.offset);
       this.sectionSkyOrientation.setFromRotationMatrix(skyMatrix);

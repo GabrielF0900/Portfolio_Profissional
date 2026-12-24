@@ -1,8 +1,8 @@
 import { useRef, type MouseEvent, type MutableRefObject, type PointerEvent } from "react";
-import type { ExperienceDetail } from "@/modules/experience";
+import type { SceneDetail } from "@/shared/ui/scene-detail";
 
 interface DetailHotspotLayerProps {
-  details: readonly ExperienceDetail[];
+  details: readonly SceneDetail[];
   /** A cena usa estes botões para posicionar cada um sobre o seu objeto. */
   buttonsRef: MutableRefObject<Map<string, HTMLElement>>;
   onFocusDetail: (id: string | null) => void;
@@ -29,7 +29,7 @@ export function DetailHotspotLayer(props: DetailHotspotLayerProps) {
 
   return (
     <div>
-      {details.map(({ id, label }) => (
+      {details.map(({ id, label, hasButtonInText }) => (
         <button
           key={id}
           ref={(button) => {
@@ -38,6 +38,7 @@ export function DetailHotspotLayer(props: DetailHotspotLayerProps) {
           }}
           type="button"
           aria-label={label}
+          tabIndex={hasButtonInText ? -1 : undefined}
           className="fixed left-0 top-0 rounded-2xl focus-visible:rounded-2xl focus-visible:outline-[3px]"
           style={{ visibility: "hidden" }}
           onPointerDown={rememberPress}

@@ -38,6 +38,7 @@ export const experienceTourData: SectionTour<ExperienceStop, NarrationId> = {
       pauseAfterNarration: 6,
     },
   ],
+  nextSection: "certificacoes",
   pacing: {
     arrival: { flight: 6.4, panel: 4.6, narration: 4.2 },
     betweenStops: { flight: 5.2, panel: 2.7, narration: 2.6 },

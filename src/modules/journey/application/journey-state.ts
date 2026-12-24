@@ -1,6 +1,11 @@
 import type { NameOriginStep } from "@/modules/guide";
 import type { SectionId } from "../domain/journey-section";
 
+/** Seções que acontecem em volta do planeta, na ordem da viagem. */
+export const orbitalPhases = ["experience", "certifications"] as const;
+
+export type OrbitalPhase = (typeof orbitalPhases)[number];
+
 export type JourneyPhase =
   | "loading"
   | "forming"
@@ -9,7 +14,16 @@ export type JourneyPhase =
   | "exploring"
   | "salvador"
   | "about"
-  | "experience";
+  | OrbitalPhase;
+
+export function isOrbitalPhase(phase: JourneyPhase): phase is OrbitalPhase {
+  return (orbitalPhases as readonly JourneyPhase[]).includes(phase);
+}
+
+/** Fases em que a Nimba fica no canto da tela, sem conduzir a cena sozinha. */
+export function hasNimbaInCorner(phase: JourneyPhase): boolean {
+  return isOrbitalPhase(phase) || ["exploring", "salvador", "about"].includes(phase);
+}
 
 export type JourneyPanel =
   | "loading"

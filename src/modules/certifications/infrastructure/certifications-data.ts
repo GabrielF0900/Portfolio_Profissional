@@ -18,6 +18,7 @@ export const certificationsData: readonly Certification[] = [
       "Situação: certificado.",
     ],
     image: {
+      kind: "badge",
       src: "/images/certifications/aws-associate.webp",
       alt: "Selo AWS Certified Solutions Architect Associate",
     },
@@ -40,6 +41,7 @@ export const certificationsData: readonly Certification[] = [
       "Situação: certificado.",
     ],
     image: {
+      kind: "badge",
       src: "/images/certifications/aws-practitioner.webp",
       alt: "Selo AWS Certified Cloud Practitioner Foundational",
     },
@@ -57,6 +59,7 @@ export const certificationsData: readonly Certification[] = [
       "Curso preparatório com 270 horas sobre fundamentos em nuvem, Linux e arquitetura cloud.",
     keyPoints: ["Emissor: Amazon Web Services.", "Situação: concluído."],
     image: {
+      kind: "badge",
       src: "/images/certifications/aws-restart.webp",
       alt: "Selo AWS re/Start Graduate",
     },
@@ -77,6 +80,7 @@ export const certificationsData: readonly Certification[] = [
       "Aulas técnicas ao vivo e desenvolvimento de habilidades comportamentais.",
     ],
     image: {
+      kind: "certificate",
       src: "/images/certificates/aws-restart-ia-no-code.jpeg",
       alt: "Certificado do programa AWS re/Start, Inteligência Artificial e No Code, da Escola da Nuvem",
     },
@@ -99,6 +103,7 @@ export const certificationsData: readonly Certification[] = [
       "Situação: em estudo, ainda não obtida.",
     ],
     image: {
+      kind: "badge",
       src: "/images/certifications/aws-developer.webp",
       alt: "Selo AWS Certified Developer Associate",
     },
@@ -121,6 +126,7 @@ export const certificationsData: readonly Certification[] = [
       "Situação: em estudo, ainda não obtida.",
     ],
     image: {
+      kind: "badge",
       src: "/images/certifications/aws-professional.webp",
       alt: "Selo AWS Certified Solutions Architect Professional, em breve",
     },
@@ -137,7 +143,7 @@ export const certificationsData: readonly Certification[] = [
     summary:
       "Formação em Java (100h) focada em POO, APIs REST com Spring Boot, JPA, JWT, Swagger e testes com JUnit e Mockito, além de Design Patterns, DDD e observabilidade com Prometheus e Grafana.",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/11Pbsfi9UiYuT1c-_dmm40ICLLQl5fnRP/view",
@@ -152,7 +158,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 12/10/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/alura.png", alt: "Marca Alura" },
+    image: { kind: "brand", src: "/images/certificates/alura.png", alt: "Marca Alura" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1EiMYEkXJ3Ip4gAwlBoms9J6VqtjmKaHk/view",
@@ -167,7 +173,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 13/09/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1zdnETLpgTkHw6DE5AwikJSqud7YvN6IS/view",
@@ -182,7 +188,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 13/09/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1M-om-1IT2cTdIAiwa0xIfLsXLCi6_tie/view",
@@ -197,7 +203,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 13/09/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1pAEu87_nPHVSxL2f60_iT8hMPhFV4gjA/view",
@@ -212,7 +218,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 13/09/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1ZFgwObXv0GSRo_-GhMbhZz2L_RaPS_Wg/view",
@@ -227,7 +233,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 13/09/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1-PjbggQdOuFnm7ICNPzDanPhk_3d-_65/view",
@@ -242,7 +248,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 03/09/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/talent-cloud.jpg", alt: "Marca Talent Cloud" },
+    image: { kind: "brand", src: "/images/certificates/talent-cloud.jpg", alt: "Marca Talent Cloud" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1cJh4HL3HtJ7DGGQ0G0f9iWcgXRGNsCHP/view",
@@ -257,7 +263,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 12/08/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/udemy.png", alt: "Marca Udemy" },
+    image: { kind: "brand", src: "/images/certificates/udemy-on-white.webp", alt: "Marca Udemy" },
     isMain: false,
     credentialUrl:
       "https://udemy-certificate.s3.amazonaws.com/image/UC-aa632c48-8511-4483-a465-420352101cbb.jpg",
@@ -272,7 +278,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 17/07/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1y1yEXEQHfEnkXsmTWyGFNXibh-8apbjC/view",
@@ -287,7 +293,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 26/06/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
+    image: { kind: "brand", src: "/images/certificates/rocketseat.webp", alt: "Marca Rocketseat" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1NlIeQsAXDq0iO0tNBO1d4ibFaoKO0JEL/view",
@@ -302,7 +308,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 17/06/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/dio.jpg", alt: "Marca DIO" },
+    image: { kind: "brand", src: "/images/certificates/dio.jpg", alt: "Marca DIO" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1OsNC3CYI3QQVUMuDMz6tRojqq6__2JKp/view",
@@ -317,7 +323,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 29/04/2025",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certificates/dio.jpg", alt: "Marca DIO" },
+    image: { kind: "brand", src: "/images/certificates/dio.jpg", alt: "Marca DIO" },
     isMain: false,
     credentialUrl:
       "https://drive.google.com/file/d/1GZ5VP6esWVfyCRmrVhHtGfF8gw_jZVZ8/view",
@@ -332,7 +338,7 @@ export const certificationsData: readonly Certification[] = [
     dateLabel: "Emitido em 12/11/2024",
     summary: "",
     keyPoints: [],
-    image: { src: "/images/certifications/scrum.webp", alt: "Marca SCRUMstudy" },
+    /* sem imagem: o arquivo scrum.webp mostra outro título, o de Scrum Master */
     isMain: false,
     credentialUrl:
       "https://www.scrumstudy.com/certification/verify?type=SFC&number=1055958",

@@ -1,6 +1,13 @@
-import { LinearSRGBColorSpace, Scene, WebGLRenderer, type Texture } from "three";
+import {
+  LinearSRGBColorSpace,
+  Scene,
+  WebGLRenderer,
+  type Object3D,
+  type Texture,
+} from "three";
 import { loadSalvadorScene, type SalvadorScene } from "@/modules/about/scene";
-import { loadExperienceRoute, type ExperienceRoute } from "@/modules/experience/scene";
+import { loadCertificationConstellation } from "@/modules/certifications/scene";
+import { loadExperienceRoute } from "@/modules/experience/scene";
 import { Narrator, narrations, type CaptionState } from "@/modules/guide";
 import { Nimba } from "@/modules/guide/scene";
 import { OpeningScene } from "@/modules/opening/scene";
@@ -13,14 +20,21 @@ import { createNoiseTexture } from "@/shared/three/noise-texture";
 import { loadImage } from "@/shared/three/texture-loader";
 import { Timeline } from "@/shared/time/Timeline";
 import { JourneyDirector } from "../../application/JourneyDirector";
-import type { JourneyState } from "../../application/journey-state";
+import {
+  hasNimbaInCorner,
+  isOrbitalPhase,
+  orbitalPhases,
+  type JourneyState,
+} from "../../application/journey-state";
 import { aboutTourData } from "../../infrastructure/about-tour-data";
+import { certificationsTourData } from "../../infrastructure/certifications-tour-data";
 import { experienceTourData } from "../../infrastructure/experience-tour-data";
 import { SALVADOR } from "../../infrastructure/places-data";
 import { AdaptiveQuality } from "./AdaptiveQuality";
 import { DetailHotspots } from "./DetailHotspots";
 import { LoadingTracker } from "./LoadingTracker";
 import { getMoonPlacement } from "./moon-placements";
+import { OrbitalSections } from "./OrbitalSections";
 import { OrbitCamera } from "./OrbitCamera";
 import { connectPointerControls } from "./PointerControls";
 import { SceneLabels, type LocationLabel, type SceneLabelElements } from "./SceneLabels";
@@ -45,9 +59,9 @@ const RESIZE_DELAY = 120;
 const SHADER_COMPILE_TIMEOUT = 12_000;
 /**
  * Fontes, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta, Salvador,
- * Experiência e shaders.
+ * Experiência, Certificações e shaders.
  */
-const LOADING_STEPS = 15;
+const LOADING_STEPS = 16;
 
 function readViewport(): Viewport {
   const { innerWidth: width, innerHeight: height } = window;
@@ -66,6 +80,9 @@ function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
   renderer.autoClear = false;
   return renderer;
 }
+
+/** Centro do trecho de nuvens baixas: a África nas Certificações e o Brasil no resto da viagem. */
+const LOW_CLOUDS_LONGITUDE = { certifications: 8, elsewhere: -48 };
 
 const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -90,7 +107,7 @@ export class JourneyScene {
   private space: SpaceScene | null = null;
   private opening: OpeningScene | null = null;
   private salvador: SalvadorScene | null = null;
-  private experience: ExperienceRoute | null = null;
+  private readonly orbitalSections = new OrbitalSections();
   private readonly hotspots: DetailHotspots;
   private focusedDetail: string | null = null;
   private descent: DescentEffects | null = null;
@@ -129,12 +146,10 @@ export class JourneyScene {
         depart: (seconds) => this.salvador?.depart(seconds),
       },
       aboutTour: aboutTourData,
-      experience: {
-        enter: (stop, seconds) => this.experience?.enter(stop, seconds),
-        showStop: (stop, seconds) => this.experience?.showStop(stop, seconds),
-        depart: (seconds) => this.experience?.depart(seconds),
-      },
+      experience: this.orbitalSections.createStage("experience"),
       experienceTour: experienceTourData,
+      certifications: this.orbitalSections.createStage("certifications"),
+      certificationsTour: certificationsTourData,
       prefersReducedMotion: this.prefersReducedMotion,
     });
     this.disconnectPointer = connectPointerControls({
@@ -186,24 +201,16 @@ export class JourneyScene {
     if (this.isDisposed) return;
     this.salvador = salvador;
     await completeStep();
-    const experience = await loadExperienceRoute(this.renderer, {
-      uniforms: space.uniforms,
-      isCompact: this.isCompact,
-      fontFamily: this.options.fonts.text,
-    });
+    const orbitalScenes = await this.loadOrbitalSections(space);
     if (this.isDisposed) return;
-    this.experience = experience;
-    await completeStep();
     await this.compileShaders(space);
     await completeStep();
     /* preparadas enquanto a abertura toca, para a chegada às seções não travar */
     await this.renderer.compileAsync(salvador.scene, salvador.camera);
-    await this.renderer.compileAsync(
-      experience.object,
-      this.orbitCamera.camera,
-      space.foreground,
-    );
-    space.foreground.add(experience.object);
+    for (const scene of orbitalScenes) {
+      await this.renderer.compileAsync(scene, this.orbitCamera.camera, space.foreground);
+      space.foreground.add(scene);
+    }
   }
 
   dispose(): void {
@@ -246,6 +253,27 @@ export class JourneyScene {
     this.opening = opening;
     this.space = space;
     return space;
+  }
+
+  /** Monta as seções em volta do planeta e devolve o que cada uma acrescenta à cena. */
+  private async loadOrbitalSections(space: SpaceScene): Promise<Object3D[]> {
+    const options = {
+      uniforms: space.uniforms,
+      isCompact: this.isCompact,
+      fontFamily: this.options.fonts.text,
+    };
+    const loaders = {
+      experience: loadExperienceRoute,
+      certifications: loadCertificationConstellation,
+    };
+    const scenes: Object3D[] = [];
+    for (const phase of orbitalPhases) {
+      const section = await loaders[phase](this.renderer, options);
+      this.orbitalSections.add(phase, section);
+      scenes.push(section.object);
+      await this.loading.completeStep();
+    }
+    return scenes;
   }
 
   /** Sem as fontes, os textos da cena aparecem nas fontes do sistema. */
@@ -296,16 +324,16 @@ export class JourneyScene {
       pixelScale: this.pixelScale,
       prefersReducedMotion: this.prefersReducedMotion,
     };
-    this.experience?.update(frame, {
+    this.orbitalSections.update(frame, {
       pointer: this.orbitCamera.pointerPosition,
       focusedDetail: this.focusedDetail,
     });
-    this.orbitCamera.update(deltaSeconds, this.experience?.cameraView ?? null);
+    this.orbitCamera.update(deltaSeconds, this.orbitalSections.cameraViews);
     this.updateOpening(frame);
     if (this.isInSalvador) this.updateSalvador(frame);
     else this.updateSpace(frame);
     this.updateOverlay(frame);
-    this.hotspots.update(frame, this.experience?.detailTargets ?? []);
+    this.hotspots.update(frame, this.orbitalSections.detailTargets);
   }
 
   private updateOpening(frame: FrameContext): void {
@@ -333,12 +361,11 @@ export class JourneyScene {
       ? smootherStep((seconds - 0.2) / 0.6)
       : smootherStep((seconds - 3.5) / 2.6);
     const hasPlanetFormed = planetVisibility > 0.95;
-    const isInExperience = phase === "experience";
-    const routePresence = this.experience?.cameraView.presence ?? 0;
-    const isAtRouteOverview = isInExperience && Boolean(this.experience?.isAtOverview);
-    const locationLabel = this.getLocationLabel(isAtRouteOverview && routePresence > 0.9);
-    const isMoonInView = isInExperience
-      ? isAtRouteOverview && routePresence > 0.9
+    const isInOrbitalSection = isOrbitalPhase(phase);
+    const isAtSectionOverview = this.orbitalSections.isShowingOverview(phase);
+    const locationLabel = this.getLocationLabel(phase === "experience" && isAtSectionOverview);
+    const isMoonInView = isInOrbitalSection
+      ? isAtSectionOverview
       : orbitCamera.flightCompletion > 0.55;
 
     space.update(frame, {
@@ -348,8 +375,12 @@ export class JourneyScene {
       sun: orbitCamera.sunPosition,
       skyRotation: orbitCamera.skyRotation,
       verticalShift: -orbitCamera.centerOffset.y,
-      lowCloudsIntensity: 1 - 0.12 * routePresence,
-      showsComets: phase !== "salvador" && !isInExperience && planetVisibility > 0.6,
+      lowCloudsIntensity: 1 - 0.12 * this.orbitalSections.presence,
+      lowCloudsLongitude:
+        phase === "certifications"
+          ? LOW_CLOUDS_LONGITUDE.certifications
+          : LOW_CLOUDS_LONGITUDE.elsewhere,
+      showsComets: phase !== "salvador" && !isInOrbitalSection && planetVisibility > 0.6,
       satellitesOpacity: planetVisibility > 0.6 ? this.satellitesOpacity : 0,
       showsLocation: locationLabel !== "hidden",
       isFlying: hasPlanetFormed,
@@ -359,7 +390,7 @@ export class JourneyScene {
     });
     this.labels?.update(
       frame,
-      isInExperience && frame.viewport.isNarrow ? "hidden" : locationLabel,
+      isInOrbitalSection && frame.viewport.isNarrow ? "hidden" : locationLabel,
     );
     if (space.moon) {
       this.options.journey.setState({ moonPhaseIndex: space.moon.cycle.phaseIndex });
@@ -374,7 +405,7 @@ export class JourneyScene {
 
   private get satellitesOpacity(): number {
     const { phase } = this.options.journey.getState();
-    if (phase === "experience") return 0;
+    if (isOrbitalPhase(phase)) return 0;
     return phase === "salvador" ? 0.75 : 1;
   }
 
@@ -400,8 +431,8 @@ export class JourneyScene {
     const { phase } = this.options.journey.getState();
     this.nimba?.update(frame, {
       isPresent: this.director.isNimbaPresent,
-      isInCorner: ["exploring", "salvador", "about", "experience"].includes(phase),
-      isDocked: isDescending || this.isInSalvador || phase === "experience",
+      isInCorner: hasNimbaInCorner(phase),
+      isDocked: isDescending || this.isInSalvador || isOrbitalPhase(phase),
       dimming: this.isInSalvador ? clamp(this.salvador?.dawn ?? 0) : 0,
       shape: this.director.nimbaShape,
       voiceLevel: this.narrator.voiceLevel,

@@ -44,7 +44,7 @@ export class GrowthChart implements Achievement {
     metal: ShaderMaterial,
     private readonly opacity: IUniform<number>,
   ) {
-    const columnMetal = createMetalMaterial(context, opacity, columnGlow);
+    const columnMetal = createMetalMaterial(context, opacity, { glow: columnGlow });
     this.columns = columnHeights.map((_, index) => {
       const column = createMetalMesh(
         [

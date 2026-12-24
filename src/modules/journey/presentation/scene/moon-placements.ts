@@ -16,6 +16,10 @@ const placements: Partial<Record<JourneyPhase, ResponsivePlacement>> = {
     wide: { x: 0.36, y: 0.6, radius: 0.115, fixedPhase: 2 },
     narrow: { x: -0.3, y: 0.735, radius: 0.066, fixedPhase: 2 },
   },
+  certifications: {
+    wide: { x: -0.225, y: -0.44, radius: 0.125, fixedPhase: 3 },
+    narrow: { x: 0.74, y: -0.1, radius: 0.06, fixedPhase: 3 },
+  },
 };
 
 export function getMoonPlacement(phase: JourneyPhase, isNarrow: boolean): MoonPlacement | null {

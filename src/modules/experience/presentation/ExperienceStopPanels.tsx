@@ -16,7 +16,6 @@ interface ExperienceStopPanelsProps {
   visibleStop: ExperienceStop | null;
   onOpenDetail: (id: string, event: MouseEvent<HTMLElement>) => void;
   onReturnToPlanet: () => void;
-  onReadNextSection: () => void;
 }
 
 const [neukoxExperience, rumoExperience] = experiencesData;
@@ -34,7 +33,7 @@ function RoleAndPeriod({ role, periodLabel }: Experience) {
 
 /** Textos das cinco paradas da seção Experiência. */
 export function ExperienceStopPanels(props: ExperienceStopPanelsProps) {
-  const { visibleStop, onOpenDetail, onReturnToPlanet, onReadNextSection } = props;
+  const { visibleStop, onOpenDetail, onReturnToPlanet } = props;
   const { overview, neukox, deployment, leadership, rumo } = experienceStopsData;
 
   return (
@@ -80,13 +79,6 @@ export function ExperienceStopPanels(props: ExperienceStopPanelsProps) {
           <PillButton variant="secondary" className="narrow:hidden" onClick={onReturnToPlanet}>
             Voltar ao planeta
           </PillButton>
-          <p className="basis-full text-[15px] narrow:flex-1 narrow:basis-0">
-            A seguir: Certificações, por enquanto{" "}
-            <button type="button" className="text-link" onClick={onReadNextSection}>
-              em texto
-            </button>
-            .
-          </p>
         </div>
       </StopPanel>
     </>

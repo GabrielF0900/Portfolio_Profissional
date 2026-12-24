@@ -19,7 +19,13 @@ export type NarrationId =
   | "neukox-team"
   | "automated-deploy"
   | "team-leadership"
-  | "rumo-platform";
+  | "rumo-platform"
+  | "certifications-in-orbit"
+  | "solutions-architect-associate"
+  | "cloud-practitioner"
+  | "aws-restart-program"
+  | "certifications-in-progress"
+  | "other-certificates";
 
 export interface Narration {
   text: string;

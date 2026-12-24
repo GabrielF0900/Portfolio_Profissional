@@ -4,8 +4,11 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { LineIcon } from "./LineIcon";
 import { PillButton } from "./PillButton";
 
-/** Imagem larga de um sistema ou página em pé de um documento. */
-type DetailSheetLayout = "screenshot" | "document";
+/**
+ * Imagem larga de um sistema, página em pé de um documento, selo de uma credencial,
+ * marca de quem emitiu ou só texto.
+ */
+export type DetailSheetLayout = "screenshot" | "document" | "badge" | "brand" | "text";
 
 export interface DetailSheetControls {
   isOpen: boolean;
@@ -21,14 +24,22 @@ interface DetailSheetProps extends DetailSheetControls {
   title: string;
   subtitle: string;
   dateLabel: string;
-  figure: ReactNode;
+  /** Ausente no formato só de texto. */
+  figure?: ReactNode;
   children: ReactNode;
 }
 
 const layoutClassNames: Readonly<Record<DetailSheetLayout, string>> = {
   screenshot: "grid-cols-[1.12fr_1fr] w-[min(1180px,100%)]",
   document: "grid-cols-[auto_1fr] w-[min(1000px,100%)]",
+  badge: "grid-cols-[.8fr_1.2fr] w-[min(980px,100%)]",
+  brand: "grid-cols-[.7fr_1fr] w-[min(900px,100%)]",
+  text: "grid-cols-1 w-[min(620px,100%)]",
 };
+/** O selo flutua sobre o painel. As outras imagens ganham uma moldura. */
+const framedFigureClassName =
+  "overflow-hidden rounded-[14px] bg-[#0a1638] shadow-[0_18px_50px_rgb(0_3_20/0.55)]";
+const badgeFigureClassName = "grid place-items-center";
 const iconButtonClassName =
   "absolute top-[18px] z-10 !min-h-12 !px-3.5 narrow:top-3 narrow:!bg-[#040c2c]/85";
 
@@ -95,13 +106,15 @@ export function DetailSheet(props: DetailSheetProps) {
             <path d="M6 6l12 12M18 6L6 18" />
           </LineIcon>
         </PillButton>
-        <figure className="overflow-hidden rounded-[14px] bg-[#0a1638] shadow-[0_18px_50px_rgb(0_3_20/0.55)]">
-          {figure}
-        </figure>
+        {figure && (
+          <figure className={layout === "badge" ? badgeFigureClassName : framedFigureClassName}>
+            {figure}
+          </figure>
+        )}
         <div className="narrow:text-[15px] narrow:leading-[1.45] low:text-[15.5px] low:leading-[1.45]">
           <h2
             id={titleId}
-            className="text-balance pr-[116px] text-[clamp(30px,3vw,46px)] font-light leading-[1.14] tracking-[-0.022em] narrow:pr-0 narrow:text-[28px]"
+            className={`text-balance pr-[116px] text-[clamp(30px,3vw,46px)] font-light leading-[1.14] tracking-[-0.022em] narrow:text-[28px] ${figure ? "narrow:pr-0" : ""}`}
           >
             {title}
           </h2>
