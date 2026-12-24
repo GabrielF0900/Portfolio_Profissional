@@ -16,7 +16,12 @@ const IDLE_DRIFT: Readonly<Record<CameraPoseId, number>> = {
   introduction: 0.45,
   exploring: 0.9,
   salvador: 0,
+  descent: 0.45,
+  ascent: 0.45,
 };
+/** Abaixo desta distância, em raios da Terra, a altura é percorrida em escala logarítmica. */
+const NEAR_SURFACE_DISTANCE = 1.1;
+const LOWEST_DISTANCE = 0.994;
 
 /** Giro dado pela pessoa em cima do enquadramento. */
 interface ManualRotation {
@@ -27,9 +32,19 @@ interface ManualRotation {
 
 const poseKeys = Object.keys(cameraPosesData.name.wide) as (keyof CameraPose)[];
 
+/** Perto do chão, cada metade da altura leva o mesmo tempo, e a chegada não parece uma queda. */
+function interpolateAltitude(start: number, end: number, progress: number): number {
+  const startAltitude = Math.log(start - LOWEST_DISTANCE);
+  const endAltitude = Math.log(end - LOWEST_DISTANCE);
+  return LOWEST_DISTANCE + Math.exp(lerp(startAltitude, endAltitude, progress));
+}
+
 function interpolatePose(start: CameraPose, end: CameraPose, progress: number): CameraPose {
   const pose = { ...end };
   for (const key of poseKeys) pose[key] = lerp(start[key], end[key], progress);
+  if (Math.min(start.distance, end.distance) < NEAR_SURFACE_DISTANCE) {
+    pose.distance = interpolateAltitude(start.distance, end.distance, progress);
+  }
   return pose;
 }
 
@@ -69,6 +84,19 @@ export class OrbitCamera implements JourneyCamera {
     return this.flightProgress;
   }
 
+  get destination(): CameraPoseId {
+    return this.poseId;
+  }
+
+  get isNearSurface(): boolean {
+    return this.pose.distance < NEAR_SURFACE_DISTANCE;
+  }
+
+  /** Posição suavizada do ponteiro, de -1 a 1. */
+  get pointerPosition(): Readonly<{ x: number; y: number }> {
+    return this.smoothPointer;
+  }
+
   get centerOffset(): { x: number; y: number } {
     return { x: this.pose.offsetX, y: this.pose.offsetY };
   }
@@ -89,6 +117,15 @@ export class OrbitCamera implements JourneyCamera {
     this.poseId = poseId;
     this.flightProgress = 0;
     this.flightDuration = seconds;
+  }
+
+  jumpTo(poseId: CameraPoseId): void {
+    this.poseId = poseId;
+    this.pose = this.getTargetPose();
+    this.flightProgress = 1;
+    this.manual.longitude = 0;
+    this.manual.latitude = 0;
+    this.manual.zoom = 0;
   }
 
   resize(viewport: Viewport): void {

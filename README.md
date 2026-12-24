@@ -23,7 +23,8 @@ src/
     opening/           código que forma o nome e tela de carregamento
     guide/             Nimba: falas, legendas e forma
     space/             planeta, céu, Lua, Sol, cometas e satélites
-    about/  experience/  certifications/  projects/  technologies/  contact/
+    about/             seção Sobre: textos e a cena de Salvador, com o Farol da Barra
+    experience/  certifications/  projects/  technologies/  contact/
   shared/              peças sem regra de negócio: áudio, estado, matemática, 3D e interface
 ```
 

@@ -1,4 +1,11 @@
-export type CameraPoseId = "name" | "welcome" | "introduction" | "exploring" | "salvador";
+export type CameraPoseId =
+  | "name"
+  | "welcome"
+  | "introduction"
+  | "exploring"
+  | "salvador"
+  | "descent"
+  | "ascent";
 
 /** Enquadramento do planeta. Ângulos em graus e distâncias em raios da Terra. */
 export interface CameraPose {

@@ -1,5 +1,5 @@
 import { Group, MathUtils, type IUniform } from "three";
-import { easeFactor, lerp, smootherStep } from "@/shared/math/interpolation";
+import { clamp, easeFactor, lerp, smootherStep } from "@/shared/math/interpolation";
 import type { FrameContext, Viewport } from "@/shared/three/frame-context";
 import type { NimbaShape } from "../../domain/nimba-shape";
 import { NimbaGlow } from "./NimbaGlow";
@@ -11,6 +11,10 @@ export interface NimbaView {
   isPresent: boolean;
   /** No canto da tela, acompanhando a visita, em vez de em destaque. */
   isInCorner: boolean;
+  /** Mais perto da borda, para dividir a tela com os textos de uma seção. */
+  isDocked: boolean;
+  /** De 0 a 1. A luz diminui quando a cena clareia. */
+  dimming: number;
   shape: NimbaShape;
   voiceLevel: number;
 }
@@ -25,16 +29,31 @@ interface NimbaPlacement {
 function getPlacements({ isNarrow, aspect }: Viewport): {
   spotlight: NimbaPlacement;
   corner: NimbaPlacement;
+  dock: NimbaPlacement;
 } {
   return isNarrow
     ? {
         spotlight: { x: 0, y: 0.36, radius: Math.min(0.5, aspect * 0.92) * 0.86 },
         corner: { x: 0.62, y: -0.5, radius: 0.17 },
+        dock: { x: 0.76, y: 0.7, radius: 0.115 },
       }
     : {
         spotlight: { x: 0.42, y: 0.14, radius: 0.56 },
         corner: { x: 0.8, y: -0.52, radius: 0.165 },
+        dock: { x: 0.89, y: -0.62, radius: 0.165 },
       };
+}
+
+function mixPlacements(
+  start: NimbaPlacement,
+  end: NimbaPlacement,
+  progress: number,
+): NimbaPlacement {
+  return {
+    x: lerp(start.x, end.x, progress),
+    y: lerp(start.y, end.y, progress),
+    radius: lerp(start.radius, end.radius, progress),
+  };
 }
 
 /** A guia da visita, desenhada na frente da cena. */
@@ -45,6 +64,8 @@ export class Nimba {
   private growth = 0;
   private voice = 0;
   private cornerProgress = 0;
+  private dockProgress = 0;
+  private dimming = 0;
   private elapsed = 0;
 
   constructor(time: IUniform<number>, isCompact: boolean) {
@@ -69,6 +90,9 @@ export class Nimba {
       Number(view.isInCorner),
       easeFactor(deltaSeconds, 1.5),
     );
+    const dockStep = deltaSeconds / (prefersReducedMotion ? 0.4 : 3);
+    this.dockProgress = clamp(this.dockProgress + (view.isDocked ? dockStep : -dockStep));
+    this.dimming = lerp(this.dimming, view.dimming, easeFactor(deltaSeconds, 1.6));
     /* a voz sobe rápido e desce devagar */
     const voiceSpeed = view.voiceLevel > this.voice ? 16 : 7;
     this.voice = lerp(this.voice, view.voiceLevel, easeFactor(deltaSeconds, voiceSpeed));
@@ -85,30 +109,34 @@ export class Nimba {
   }
 
   private place({ camera, viewport, pixelScale }: FrameContext): void {
-    const { spotlight, corner } = getPlacements(viewport);
+    const { spotlight, corner, dock } = getPlacements(viewport);
     const progress = smootherStep(this.cornerProgress);
+    const aside = mixPlacements(corner, dock, smootherStep(this.dockProgress));
+    const placement = mixPlacements(spotlight, aside, progress);
     const halfHeight = DISTANCE * Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const x = lerp(spotlight.x, corner.x, progress);
-    const y = lerp(spotlight.y, corner.y, progress) + Math.sin(this.elapsed * 0.7) * 0.012;
-    const radius = lerp(spotlight.radius, corner.radius, progress) * halfHeight;
+    const y = placement.y + Math.sin(this.elapsed * 0.7) * 0.012;
+    const radius = placement.radius * halfHeight;
     /* a câmera desloca o centro da imagem; a Nimba compensa para ficar parada na tela */
     const projection = camera.projectionMatrix.elements;
 
     const { uniforms } = this.spiral;
     uniforms.uCenter.value.set(
-      (x + projection[8]) * viewport.aspect * halfHeight,
+      (placement.x + projection[8]) * viewport.aspect * halfHeight,
       (y + projection[9]) * halfHeight,
       -DISTANCE,
     );
     uniforms.uRadius.value = radius;
     uniforms.uGrowth.value = this.growth;
     uniforms.uVoice.value = this.voice;
-    uniforms.uOpacity.value = lerp(1, 0.62, progress);
+    uniforms.uOpacity.value = lerp(1, 0.62, progress) * (1 - 0.62 * this.dimming);
     uniforms.uPixelScale.value = pixelScale;
 
     this.glow.uniforms.uCenter.value.copy(uniforms.uCenter.value);
     this.glow.uniforms.uSize.value = radius * (1.15 + this.voice * 0.5);
     this.glow.uniforms.uOpacity.value =
-      this.growth * (0.5 + this.voice * 0.75) * lerp(1, 0.8, progress);
+      this.growth *
+      (0.5 + this.voice * 0.75) *
+      lerp(1, 0.8, progress) *
+      (1 - 0.6 * this.dimming);
   }
 }

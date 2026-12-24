@@ -43,4 +43,28 @@ export const narrationsData: Readonly<Record<NarrationId, Narration>> = {
     "moon-phases",
     "Daqui você também acompanha as fases da Lua, da Lua nova até a Lua de sangue. Escolha uma delas, se quiser.",
   ),
+  "salvador-arrival": createNarration(
+    "salvador-arrival",
+    "Chegamos a Salvador. O Farol da Barra ilumina a chegada, e é aqui que você conhece quem está por trás de tudo isso.",
+  ),
+  "about-gabriel": createNarration(
+    "about-gabriel",
+    "Este é Gabriel Falcão. O trabalho é construir sistemas backend robustos, seguros e escaláveis, com Java e Spring Boot, e com a arquitetura da nuvem presente desde a primeira linha de código.",
+  ),
+  "cloud-vision": createNarration(
+    "cloud-vision",
+    "Três pontos definem esse trabalho. O primeiro é a visão de nuvem, com duas certificações da Amazon: arquitetura de soluções e fundamentos de cloud.",
+  ),
+  "attention-to-detail": createNarration(
+    "attention-to-detail",
+    "O segundo é a atenção aos detalhes. O autismo se transforma em hiperfoco analítico, com rigor para revisar código e encontrar vulnerabilidades.",
+  ),
+  "agile-culture": createNarration(
+    "agile-culture",
+    "O terceiro é a cultura ágil, com Scrum, Kanban e uma documentação clara, que facilita a manutenção.",
+  ),
+  "career-goal": createNarration(
+    "career-goal",
+    "O objetivo agora é a primeira posição em desenvolvimento backend com Java. O currículo completo está aqui, pronto para baixar.",
+  ),
 };

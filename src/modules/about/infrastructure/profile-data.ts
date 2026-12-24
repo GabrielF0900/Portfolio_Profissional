@@ -10,6 +10,7 @@ export const profileData: Profile = {
     "Construo sistemas backend robustos, seguros e escaláveis com Java 21 e Spring Boot, aplicando embasamento em arquitetura AWS desde a primeira linha de código.",
     "Tenho também experiência prática em Node.js/TypeScript como stack complementar.",
   ],
+  highlightedTerms: ["Java 21", "Spring Boot", "Node.js/TypeScript"],
   strengths: [
     {
       title: "Visão Cloud-First",

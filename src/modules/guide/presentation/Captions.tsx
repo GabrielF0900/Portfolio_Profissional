@@ -4,20 +4,27 @@ import type { Store } from "@/shared/state/create-store";
 import { useStore } from "@/shared/state/use-store";
 import type { CaptionState } from "../application/Narrator";
 
+/** No centro, ao lado da Nimba ou acima da navegação de uma seção. */
+export type CaptionPlacement = "center" | "beside-nimba" | "section";
+
 interface CaptionsProps {
   captions: Store<CaptionState>;
-  /** Alinha a legenda à Nimba, que nessa cena fica à direita. */
-  isBesideNimba: boolean;
+  placement: CaptionPlacement;
 }
 
+const placementClassNames: Readonly<Record<CaptionPlacement, string>> = {
+  center: "bottom-[34px] left-1/2 w-[min(760px,calc(100vw-48px))]",
+  "beside-nimba":
+    "bottom-[34px] left-[71%] w-[min(520px,46vw)] narrow:left-1/2 narrow:w-[calc(100vw-48px)]",
+  section:
+    "bottom-[34px] left-[71%] w-[min(520px,46vw)] narrow:bottom-[82px] narrow:left-1/2 narrow:w-[calc(100vw-32px)] narrow:text-wrap narrow:text-[15px] narrow:leading-[1.4] narrow:before:!top-0",
+};
+
 /** Legenda no ritmo da voz. Leitores de tela recebem a fala inteira de uma vez. */
-export function Captions({ captions, isBesideNimba }: CaptionsProps) {
+export function Captions({ captions, placement }: CaptionsProps) {
   const words = useStore(captions, (state) => state.words);
   const revealedWords = useStore(captions, (state) => state.revealedWords);
   const isVisible = useStore(captions, (state) => state.isVisible);
-  const position = isBesideNimba
-    ? "left-[71%] w-[min(520px,46vw)] narrow:left-1/2 narrow:w-[calc(100vw-48px)]"
-    : "left-1/2 w-[min(760px,calc(100vw-48px))]";
 
   return (
     <>
@@ -26,7 +33,7 @@ export function Captions({ captions, isBesideNimba }: CaptionsProps) {
       </p>
       <p
         aria-hidden="true"
-        className={`caption-shade pointer-events-none fixed bottom-[34px] -translate-x-1/2 text-balance text-center text-[clamp(17px,1.35vw,21px)] leading-[1.45] text-shadow-dark transition-opacity duration-500 ${position} ${isVisible ? "opacity-100" : "opacity-0"}`}
+        className={`caption-shade pointer-events-none fixed -translate-x-1/2 text-balance text-center text-[clamp(17px,1.35vw,21px)] leading-[1.45] text-shadow-dark transition-opacity duration-500 ${placementClassNames[placement]} ${isVisible ? "opacity-100" : "opacity-0"}`}
       >
         {words.map((word, index) => (
           <span

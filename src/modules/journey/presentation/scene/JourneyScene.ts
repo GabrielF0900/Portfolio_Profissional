@@ -1,10 +1,11 @@
 import { LinearSRGBColorSpace, Scene, WebGLRenderer, type Texture } from "three";
+import { loadSalvadorScene, type SalvadorScene } from "@/modules/about/scene";
 import { Narrator, narrations, type CaptionState } from "@/modules/guide";
 import { Nimba } from "@/modules/guide/scene";
 import { OpeningScene } from "@/modules/opening/scene";
-import { SpaceScene } from "@/modules/space/scene";
+import { DescentEffects, SpaceScene } from "@/modules/space/scene";
 import { SoundEngine } from "@/shared/audio/SoundEngine";
-import { smootherStep } from "@/shared/math/interpolation";
+import { clamp, smootherStep } from "@/shared/math/interpolation";
 import type { Store } from "@/shared/state/create-store";
 import type { FrameContext, Viewport } from "@/shared/three/frame-context";
 import { createNoiseTexture } from "@/shared/three/noise-texture";
@@ -12,6 +13,7 @@ import { loadImage } from "@/shared/three/texture-loader";
 import { Timeline } from "@/shared/time/Timeline";
 import { JourneyDirector } from "../../application/JourneyDirector";
 import type { JourneyState } from "../../application/journey-state";
+import { aboutTourData } from "../../infrastructure/about-tour-data";
 import { SALVADOR } from "../../infrastructure/places-data";
 import { AdaptiveQuality } from "./AdaptiveQuality";
 import { LoadingTracker } from "./LoadingTracker";
@@ -19,13 +21,16 @@ import { getMoonPlacement } from "./moon-placements";
 import { OrbitCamera } from "./OrbitCamera";
 import { connectPointerControls } from "./PointerControls";
 import { SceneLabels, type SceneLabelElements } from "./SceneLabels";
+import { connectSectionGestures } from "./SectionGestures";
 
 export interface JourneySceneOptions {
   canvas: HTMLCanvasElement;
+  /** Área da viagem inteira, com os painéis por cima da cena. */
+  surface: HTMLElement;
   labels: SceneLabelElements;
   journey: Store<JourneyState>;
   captions: Store<CaptionState>;
-  codeFontFamily: string;
+  fonts: { code: string; text: string };
 }
 
 const NARROW_ASPECT = 0.9;
@@ -33,8 +38,8 @@ const COMPACT_SCREEN_SIZE = 560;
 const LONGEST_SIMULATED_FRAME = 0.05;
 const RESIZE_DELAY = 120;
 const SHADER_COMPILE_TIMEOUT = 12_000;
-/** Fonte, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta e shaders. */
-const LOADING_STEPS = 13;
+/** Fontes, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta, Salvador e shaders. */
+const LOADING_STEPS = 14;
 
 function readViewport(): Viewport {
   const { innerWidth: width, innerHeight: height } = window;
@@ -72,9 +77,12 @@ export class JourneyScene {
   private readonly isCompact: boolean;
   private readonly listeners = new AbortController();
   private readonly disconnectPointer: () => void;
+  private readonly disconnectGestures: () => void;
   private viewport = readViewport();
   private space: SpaceScene | null = null;
   private opening: OpeningScene | null = null;
+  private salvador: SalvadorScene | null = null;
+  private descent: DescentEffects | null = null;
   private nimba: Nimba | null = null;
   private labels: SceneLabels | null = null;
   private resizeTimer = 0;
@@ -103,6 +111,12 @@ export class JourneyScene {
         triggerSolarEruption: () => this.space?.magneticField.erupt(),
         chooseMoonPhase: (index) => this.space?.moon?.cycle.choosePhase(index),
       },
+      salvador: {
+        enter: (stop, seconds) => this.salvador?.enter(stop, seconds),
+        showStop: (stop, seconds) => this.salvador?.showStop(stop, seconds),
+        depart: (seconds) => this.salvador?.depart(seconds),
+      },
+      aboutTour: aboutTourData,
       prefersReducedMotion: this.prefersReducedMotion,
     });
     this.disconnectPointer = connectPointerControls({
@@ -111,6 +125,11 @@ export class JourneyScene {
       canAdvance: () => options.journey.getState().phase === "welcome",
       onAdvance: () => this.director.meetNimba(),
     });
+    this.disconnectGestures = connectSectionGestures({
+      surface: options.surface,
+      canStep: () => !options.journey.getState().isMenuOpen && this.director.aboutVisit.canStep,
+      onStep: (direction) => this.director.aboutVisit.step(direction),
+    });
     this.applySize();
     this.listenToWindow();
   }
@@ -118,7 +137,7 @@ export class JourneyScene {
   /** Mostra o código assim que possível e carrega o restante enquanto ele é lido. */
   async load(): Promise<void> {
     const { completeStep } = this.loading;
-    await this.waitForCodeFont();
+    await this.waitForFonts();
     await completeStep();
     const [waterMask, nightLights] = await Promise.all([
       loadImage("/textures/earth/water-mask.webp"),
@@ -139,14 +158,26 @@ export class JourneyScene {
     await space.loadSky(this.renderer, this.isCompact);
     await completeStep();
     await space.loadPlanet(this.renderer, completeStep);
+    const salvador = await loadSalvadorScene(this.renderer, {
+      time: space.uniforms.uTime,
+      isCompact: this.isCompact,
+      textFontFamily: this.options.fonts.text,
+      prefersReducedMotion: this.prefersReducedMotion,
+    });
+    if (this.isDisposed) return;
+    this.salvador = salvador;
+    await completeStep();
     await this.compileShaders(space);
     await completeStep();
+    /* preparada enquanto a abertura toca, para a chegada a Salvador não travar */
+    await this.renderer.compileAsync(salvador.scene, salvador.camera);
   }
 
   dispose(): void {
     this.isDisposed = true;
     this.listeners.abort();
     this.disconnectPointer();
+    this.disconnectGestures();
     this.sound.dispose();
     this.renderer.dispose();
   }
@@ -165,12 +196,13 @@ export class JourneyScene {
       spaceUniforms: { ...space.uniforms },
       planetMaps,
       viewport: this.viewport,
-      codeFontFamily: this.options.codeFontFamily,
+      codeFontFamily: this.options.fonts.code,
       isCompact: this.isCompact,
     });
     space.foreground.add(opening.particles.object, opening.namePlate.object);
     this.nimba = new Nimba(space.uniforms.uTime, this.isCompact);
-    this.overlay.add(this.nimba.object);
+    this.descent = new DescentEffects(space.uniforms.uTime);
+    this.overlay.add(this.descent.object, this.nimba.object);
 
     this.labels = new SceneLabels(this.options.labels, space);
     this.opening = opening;
@@ -178,10 +210,14 @@ export class JourneyScene {
     return space;
   }
 
-  /** Sem a fonte, o código aparece na fonte monoespaçada do sistema. */
-  private async waitForCodeFont(): Promise<void> {
-    const font = document.fonts.load(`500 16px ${this.options.codeFontFamily}`);
-    await Promise.race([font.catch(() => undefined), wait(1500)]);
+  /** Sem as fontes, os textos da cena aparecem nas fontes do sistema. */
+  private async waitForFonts(): Promise<void> {
+    const { code, text } = this.options.fonts;
+    const fonts = Promise.all([
+      document.fonts.load(`500 16px ${code}`),
+      document.fonts.load(`700 16px ${text}`),
+    ]);
+    await Promise.race([fonts.catch(() => undefined), wait(1500)]);
   }
 
   /** Uma placa de vídeo lenta não segura a abertura além do tempo máximo. */
@@ -225,8 +261,9 @@ export class JourneyScene {
       prefersReducedMotion: this.prefersReducedMotion,
     };
     this.updateOpening(frame);
-    this.updateSpace(frame);
-    this.updateNimba(frame);
+    if (this.isInSalvador) this.updateSalvador(frame);
+    else this.updateSpace(frame);
+    this.updateOverlay(frame);
   }
 
   private updateOpening(frame: FrameContext): void {
@@ -254,7 +291,7 @@ export class JourneyScene {
       ? smootherStep((seconds - 0.2) / 0.6)
       : smootherStep((seconds - 3.5) / 2.6);
     const hasPlanetFormed = planetVisibility > 0.95;
-    const showsLocation = phase === "salvador" && orbitCamera.flightCompletion > 0.45;
+    const showsLocation = orbitCamera.destination === "salvador" && orbitCamera.flightCompletion > 0.45;
     const isMoonInView = hasPlanetFormed && orbitCamera.flightCompletion > 0.55;
 
     space.update(frame, {
@@ -277,26 +314,51 @@ export class JourneyScene {
     }
   }
 
-  private updateNimba(frame: FrameContext): void {
+  private updateSalvador(frame: FrameContext): void {
+    const { space, salvador } = this;
+    if (!space || !salvador) return;
+    salvador.update(frame, this.orbitCamera.pointerPosition);
+    space.updateSkyFromSurface(frame, {
+      skyRotation: salvador.skyRotation,
+      skyIntensity: 0.95 * (1 - salvador.dawn * 0.95),
+    });
+    this.labels?.hideAll();
+  }
+
+  /** Nuvens da descida e Nimba, sempre à frente da cena. */
+  private updateOverlay(frame: FrameContext): void {
+    const isDescending = this.orbitCamera.destination === "descent";
+    this.descent?.update(frame, {
+      isDescending: isDescending && !this.isInSalvador,
+      distance: this.orbitCamera.camera.position.length(),
+      isVeiled: this.director.isVeiled,
+    });
     const { phase } = this.options.journey.getState();
     this.nimba?.update(frame, {
       isPresent: this.director.isNimbaPresent,
-      isInCorner: phase === "exploring" || phase === "salvador",
+      isInCorner: ["exploring", "salvador", "about"].includes(phase),
+      isDocked: isDescending || this.isInSalvador,
+      dimming: this.isInSalvador ? clamp(this.salvador?.dawn ?? 0) : 0,
       shape: this.director.nimbaShape,
       voiceLevel: this.narrator.voiceLevel,
     });
   }
 
   private draw(): void {
-    const { renderer, space, overlay, nimba } = this;
+    const { renderer, space, salvador, overlay, nimba, descent } = this;
     if (!space) return;
-    const { camera } = this.orbitCamera;
+    const orbit = { scene: space.foreground, camera: this.orbitCamera.camera };
+    const { scene, camera } = this.isInSalvador && salvador ? salvador : orbit;
     renderer.clear();
     if (space.background.visible) renderer.render(space.background, camera);
-    renderer.render(space.foreground, camera);
-    if (!nimba?.object.visible) return;
+    renderer.render(scene, camera);
+    if (!nimba?.object.visible && !descent?.isVisible) return;
     renderer.clearDepth();
-    renderer.render(overlay, camera);
+    renderer.render(overlay, orbit.camera);
+  }
+
+  private get isInSalvador(): boolean {
+    return this.director.place === "salvador";
   }
 
   private get pixelScale(): number {

@@ -6,12 +6,12 @@ import {
   Points,
   ShaderMaterial,
   Vector3,
+  type IUniform,
 } from "three";
 import { additiveMaterialOptions } from "@/shared/three/additive-material-options";
 import { disableFrustumCulling } from "@/shared/three/disable-frustum-culling";
 import type { FrameContext } from "@/shared/three/frame-context";
 import { appendRibbonIndices } from "@/shared/three/ribbon-indices";
-import type { SpaceUniforms } from "../space-uniforms";
 import fragmentsFragment from "./shaders/meteor-fragments.frag.glsl";
 import fragmentsVertex from "./shaders/meteor-fragments.vert.glsl";
 import meteorLightChunk from "./shaders/meteor-light.chunk.glsl";
@@ -20,56 +20,40 @@ import trailVertex from "./shaders/meteor-trail.vert.glsl";
 
 const TRAIL_STEPS = 56;
 const FRAGMENT_COUNT = 14;
-const PATH_ATTEMPTS = 24;
 /** O rastro continua a apagar depois que o meteoro termina de queimar. */
 const FADE_OUT_PROGRESS = 3;
 
-interface MeteorPath {
+export interface MeteorPath {
   start: Vector3;
   end: Vector3;
+  durationSeconds: number;
+  /** De 0 a 1. */
+  brightness: number;
 }
 
-function randomVector(): Vector3 {
-  return new Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1);
-}
-
-/** Caminho raspando a atmosfera, no pedaço escuro do planeta que está à vista. */
-function findPathOverNightSide(
-  cameraPosition: Vector3,
-  sunDirection: Vector3,
-): MeteorPath | null {
-  const towardsCamera = cameraPosition.clone().normalize();
-  const horizonAngle = Math.acos(1 / cameraPosition.length());
-
-  for (let attempt = 0; attempt < PATH_ATTEMPTS; attempt++) {
-    const start = towardsCamera
-      .clone()
-      .applyAxisAngle(
-        randomVector().cross(towardsCamera).normalize(),
-        horizonAngle * (0.35 + Math.random() * 0.6),
-      );
-    if (start.dot(sunDirection) > 0.02) continue;
-    const end = start
-      .clone()
-      .applyAxisAngle(randomVector().cross(start).normalize(), 0.16 + Math.random() * 0.16);
-    return { start: start.multiplyScalar(1.045), end: end.multiplyScalar(1.006) };
-  }
-  return null;
+export interface MeteorOptions {
+  firstDelay: number;
+  minimumInterval: number;
+  intervalVariation: number;
+  /** Tamanho da cabeça e dos fragmentos. */
+  size: number;
 }
 
 /** Meteoro que queima na atmosfera: cabeça clara, rastro quente e fragmentos. */
-export class AtmosphericMeteor {
+export class Meteor {
   readonly object = new Group();
   private readonly uniforms;
-  private readonly space: SpaceUniforms;
-  private secondsUntilNext = 2.2;
+  private secondsUntilNext: number;
   private elapsed = -1;
   private duration = 1;
 
-  constructor(space: SpaceUniforms) {
-    this.space = space;
+  constructor(
+    time: IUniform<number>,
+    private readonly options: MeteorOptions,
+  ) {
+    this.secondsUntilNext = options.firstDelay;
     this.uniforms = {
-      uTime: space.uTime,
+      uTime: time,
       uStart: { value: new Vector3() },
       uEnd: { value: new Vector3() },
       uProgress: { value: 0 },
@@ -85,28 +69,30 @@ export class AtmosphericMeteor {
     disableFrustumCulling(this.object);
   }
 
-  update({ deltaSeconds, viewport, pixelScale }: FrameContext, canAppear: boolean): void {
+  /** `findPath` escolhe por onde o próximo meteoro passa, ou devolve null se agora não dá. */
+  update(
+    { deltaSeconds, viewport, pixelScale }: FrameContext,
+    findPath: () => MeteorPath | null,
+  ): void {
     this.uniforms.uAspect.value = viewport.aspect;
-    this.uniforms.uPixelScale.value = pixelScale * 0.62;
+    this.uniforms.uPixelScale.value = pixelScale * this.options.size;
 
     if (this.elapsed < 0) {
       this.secondsUntilNext -= deltaSeconds;
-      if (this.secondsUntilNext < 0) this.launch(canAppear);
+      if (this.secondsUntilNext < 0) this.launch(findPath());
     } else {
       this.elapsed += deltaSeconds;
       this.uniforms.uProgress.value = this.elapsed / this.duration;
       if (this.uniforms.uProgress.value > FADE_OUT_PROGRESS) {
         this.elapsed = -1;
-        this.secondsUntilNext = 5 + Math.random() * 6;
+        const { minimumInterval, intervalVariation } = this.options;
+        this.secondsUntilNext = minimumInterval + Math.random() * intervalVariation;
       }
     }
     this.object.visible = this.elapsed >= 0;
   }
 
-  private launch(canAppear: boolean): void {
-    const path = canAppear
-      ? findPathOverNightSide(this.space.uCameraPosition.value, this.space.uSunDirection.value)
-      : null;
+  private launch(path: MeteorPath | null): void {
     if (!path) {
       this.secondsUntilNext = 1;
       return;
@@ -114,7 +100,8 @@ export class AtmosphericMeteor {
     this.uniforms.uStart.value.copy(path.start);
     this.uniforms.uEnd.value.copy(path.end);
     this.uniforms.uSeed.value = Math.random();
-    this.duration = 1.2 + Math.random() * 0.7;
+    this.uniforms.uBrightness.value = path.brightness;
+    this.duration = path.durationSeconds;
     this.elapsed = 0;
   }
 

@@ -45,6 +45,7 @@ export class Narrator {
   isMuted = false;
   private current: CurrentSpeech | null = null;
   private last: LastNarration | null = null;
+  private repetitionEnd = 0;
 
   constructor(
     private readonly narrations: Readonly<Record<NarrationId, Narration>>,
@@ -75,11 +76,18 @@ export class Narrator {
     if (this.isMuted || !this.last) return;
     if (this.last.scheduledFinish) this.timeline.cancel(this.last.scheduledFinish);
     this.speak(this.last.id, this.last.onFinish);
+    this.repetitionEnd = this.timeline.time + (this.current?.duration ?? 0);
+  }
+
+  /** A pessoa pediu para ouvir de novo, e a próxima fala deve esperar. */
+  get isRepeating(): boolean {
+    return this.timeline.time < this.repetitionEnd;
   }
 
   hush(): void {
     this.voice.stopSpeech();
     this.current = null;
+    this.repetitionEnd = 0;
     this.captions.setState({ isVisible: false });
   }
 

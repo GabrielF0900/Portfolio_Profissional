@@ -1,15 +1,20 @@
 import { connectAmbientPad } from "./ambient-pad";
 import { createReverbBuffer, createRumbleBuffer } from "./noise-buffers";
+import { connectSeaAmbience } from "./sea-ambience";
 
 const MASTER_VOLUME = 0.9;
 const AMBIENT_VOLUME = 0.5;
+const AMBIENT_VOLUME_AT_SEA = 0.24;
 const AMBIENT_VOLUME_UNDER_SPEECH = 0.17;
+const SEA_VOLUME = 1.8;
+const SEA_VOLUME_UNDER_SPEECH = 1;
 const SILENCE = 0.0001;
 
 interface AudioGraph {
   context: AudioContext;
   master: GainNode;
   ambient: GainNode;
+  sea: GainNode;
   reverb: ConvolverNode;
   speech: GainNode;
   speechAnalyser: AnalyserNode;
@@ -30,18 +35,22 @@ function createAudioGraph(): AudioGraph {
   ambient.connect(new GainNode(context, { gain: 0.55 })).connect(reverb);
   connectAmbientPad(context, ambient);
 
+  const sea = new GainNode(context, { gain: 0 });
+  sea.connect(master);
+
   const speech = new GainNode(context, { gain: 1.05 });
   const speechAnalyser = new AnalyserNode(context, { fftSize: 512 });
   speech.connect(speechAnalyser).connect(master);
   speech.connect(new GainNode(context, { gain: 0.1 })).connect(reverb);
 
-  return { context, master, ambient, reverb, speech, speechAnalyser };
+  return { context, master, ambient, sea, reverb, speech, speechAnalyser };
 }
 
 /** Todo o som do site: fundo espacial, transições e a voz gravada da Nimba. */
 export class SoundEngine {
   private graph: AudioGraph | null = null;
   private isEnabled = true;
+  private isAtSea = false;
   private readonly recordings = new Map<string, AudioBuffer>();
   private currentSpeech: AudioBufferSourceNode | null = null;
   private readonly samples = new Uint8Array(512);
@@ -70,6 +79,27 @@ export class SoundEngine {
     );
   }
 
+  /** Sem a gravação, a cena do mar fica apenas com o fundo espacial. */
+  async loadSeaRecording(url: string): Promise<void> {
+    const { graph } = this;
+    if (!graph) return;
+    const response = await fetch(url).catch(() => null);
+    if (!response?.ok) return;
+    const recording = await graph.context.decodeAudioData(await response.arrayBuffer());
+    connectSeaAmbience(graph.context, graph.sea, recording);
+  }
+
+  /** O som do mar toma o lugar de parte do fundo espacial. */
+  setAtSea(isAtSea: boolean): void {
+    this.isAtSea = isAtSea;
+    if (!this.graph) return;
+    const { sea, ambient, context } = this.graph;
+    const now = context.currentTime;
+    sea.gain.cancelScheduledValues(now);
+    sea.gain.setTargetAtTime(this.seaVolume, now, isAtSea ? 2.4 : 1.4);
+    ambient.gain.setTargetAtTime(this.ambientVolume, now, 2.4);
+  }
+
   setEnabled(isEnabled: boolean): void {
     this.isEnabled = isEnabled;
     if (!this.graph) return;
@@ -92,7 +122,7 @@ export class SoundEngine {
     const recording = this.recordings.get(id);
     if (!this.graph || !recording) return 0;
 
-    const { context, speech, ambient } = this.graph;
+    const { context, speech, ambient, sea } = this.graph;
     this.currentSpeech = new AudioBufferSourceNode(context, { buffer: recording });
     this.currentSpeech.connect(speech);
     this.currentSpeech.start();
@@ -100,7 +130,12 @@ export class SoundEngine {
     const now = context.currentTime;
     ambient.gain.cancelScheduledValues(now);
     ambient.gain.setTargetAtTime(AMBIENT_VOLUME_UNDER_SPEECH, now, 0.25);
-    ambient.gain.setTargetAtTime(AMBIENT_VOLUME, now + recording.duration, 0.9);
+    ambient.gain.setTargetAtTime(this.ambientVolume, now + recording.duration, 0.9);
+    if (this.isAtSea) {
+      sea.gain.cancelScheduledValues(now);
+      sea.gain.setTargetAtTime(SEA_VOLUME_UNDER_SPEECH, now, 0.6);
+      sea.gain.setTargetAtTime(SEA_VOLUME, now + recording.duration, 1.4);
+    }
     return recording.duration;
   }
 
@@ -108,9 +143,12 @@ export class SoundEngine {
     if (!this.graph || !this.currentSpeech) return;
     this.currentSpeech.stop();
     this.currentSpeech = null;
-    const { ambient, context } = this.graph;
-    ambient.gain.cancelScheduledValues(context.currentTime);
-    ambient.gain.setTargetAtTime(AMBIENT_VOLUME, context.currentTime, 0.6);
+    const { ambient, sea, context } = this.graph;
+    const now = context.currentTime;
+    ambient.gain.cancelScheduledValues(now);
+    ambient.gain.setTargetAtTime(this.ambientVolume, now, 0.6);
+    sea.gain.cancelScheduledValues(now);
+    sea.gain.setTargetAtTime(this.seaVolume, now, 1.4);
   }
 
   /** Intensidade da voz neste instante, de 0 a 1. */
@@ -184,6 +222,14 @@ export class SoundEngine {
         this.playNote(graph, frequency, now + 2.2 + i * 0.22, 0.018, 3),
       );
     });
+  }
+
+  private get ambientVolume(): number {
+    return this.isAtSea ? AMBIENT_VOLUME_AT_SEA : AMBIENT_VOLUME;
+  }
+
+  private get seaVolume(): number {
+    return this.isAtSea ? SEA_VOLUME : 0;
   }
 
   /** Impacto grave da partida, com o fundo surgindo aos poucos. */

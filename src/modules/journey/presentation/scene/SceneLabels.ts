@@ -50,6 +50,10 @@ export class SceneLabels {
     this.updateMagneticField(frame);
   }
 
+  hideAll(): void {
+    Object.values(this.elements).forEach((element) => setVisible(element, false));
+  }
+
   private updateLocation({ camera, viewport }: FrameContext, isVisible: boolean): void {
     const { salvador } = this.elements;
     setVisible(salvador, isVisible);

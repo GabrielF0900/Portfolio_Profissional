@@ -1,9 +1,12 @@
-import { narrations, type Narrator, type NimbaShape } from "@/modules/guide";
+import type { AboutStop } from "@/modules/about";
+import { narrations, type NarrationId, type Narrator, type NimbaShape } from "@/modules/guide";
 import type { Store } from "@/shared/state/create-store";
 import type { Timeline } from "@/shared/time/Timeline";
 import type { CameraPoseId } from "../domain/camera-pose";
+import type { SectionTour } from "../domain/section-tour";
 import type { JourneyState } from "./journey-state";
-import type { JourneyCamera, JourneySky, JourneySound } from "./ports";
+import type { JourneyCamera, JourneySky, JourneySound, SectionStage } from "./ports";
+import { SectionVisit } from "./SectionVisit";
 
 export interface JourneyDirectorDependencies {
   store: Store<JourneyState>;
@@ -12,21 +15,34 @@ export interface JourneyDirectorDependencies {
   camera: JourneyCamera;
   sound: JourneySound;
   sky: JourneySky;
+  salvador: SectionStage<AboutStop>;
+  aboutTour: SectionTour<AboutStop, NarrationId>;
   prefersReducedMotion: boolean;
 }
 
+const SEA_RECORDING_URL = "/audio/ambience/sea-waves.mp3";
 const narrationUrls = Object.fromEntries(
   Object.entries(narrations).map(([id, { audioUrl }]) => [id, audioUrl]),
 );
+
+/** Onde a câmera está: no espaço, em volta do planeta, ou no mar de Salvador. */
+export type JourneyPlace = "space" | "salvador";
 
 /** Conduz a viagem: decide o que acontece, em que ordem e quando. */
 export class JourneyDirector {
   nimbaShape: NimbaShape = "spiral";
   isNimbaPresent = false;
+  place: JourneyPlace = "space";
+  /** Nuvens cobrem a tela enquanto a cena muda. */
+  isVeiled = false;
+  readonly aboutVisit: SectionVisit<AboutStop>;
   private departureTime: number | null = null;
   private hasPresentedSky = false;
+  private isLeavingSalvador = false;
 
-  constructor(private readonly deps: JourneyDirectorDependencies) {}
+  constructor(private readonly deps: JourneyDirectorDependencies) {
+    this.aboutVisit = new SectionVisit(deps.aboutTour, deps.salvador, deps);
+  }
 
   get secondsSinceDeparture(): number | null {
     return this.departureTime === null ? null : this.deps.timeline.time - this.departureTime;
@@ -41,6 +57,7 @@ export class JourneyDirector {
     sound.start();
     sound.setEnabled(isSoundEnabled);
     void sound.preloadRecordings(narrationUrls);
+    void sound.loadSeaRecording(SEA_RECORDING_URL);
 
     store.setState({ phase: "forming", hasDeparted: true, panel: null });
     this.flyTo("welcome", 6.4);
@@ -59,6 +76,10 @@ export class JourneyDirector {
     this.beginScene();
     store.setState({ phase: "introduction" });
     this.travelTo("introduction", 5.6);
+    if (!store.getState().isNimbaEnabled) {
+      timeline.after(this.pace(3.2, 0.8), () => this.askHowToVisit());
+      return;
+    }
     timeline.after(1.7, () => {
       this.isNimbaPresent = true;
       sound.playGuideArrival();
@@ -74,34 +95,52 @@ export class JourneyDirector {
     this.askHowToVisit();
   }
 
+  /** Do espaço até a seção Sobre: Salvador vista do alto, descida pelas nuvens e chegada ao mar. */
   startGuidedTour(): void {
-    const { store, timeline } = this.deps;
+    const { store, timeline, narrator } = this.deps;
     if (store.getState().phase === "salvador") return;
+    if (this.place === "salvador") {
+      if (!this.isLeavingSalvador) this.aboutVisit.goTo(0);
+      return;
+    }
 
     this.beginScene();
     store.setState({ phase: "salvador" });
     this.isNimbaPresent = store.getState().isNimbaEnabled;
-    if (this.isNimbaPresent) this.deps.narrator.speak("tour-accepted");
+    if (this.isNimbaPresent) narrator.speak("tour-accepted");
+    const descentStart = this.isNimbaPresent ? 7 : 5.4;
     timeline.after(0.9, () => this.travelTo("salvador", 5.6));
-    timeline.after(this.pace(6.5, 1.5), () => store.setState({ panel: "salvador" }));
+    timeline.after(descentStart, () => this.travelTo("descent", 6.6));
+    timeline.after(descentStart + this.pace(3.7, 0.1), () => {
+      this.isVeiled = true;
+    });
+    timeline.after(descentStart + this.pace(4.8, 0.9), () => this.arriveInSalvador());
   }
 
   exploreFreely(): void {
+    if (this.place === "salvador") {
+      this.leaveSalvador(() => this.exploreFreely());
+      return;
+    }
     const { store, narrator } = this.deps;
     this.beginScene();
     store.setState({ phase: "exploring", panel: "exploring" });
-    this.travelTo("exploring", 6);
+    this.travelTo("exploring", this.returnSeconds);
     if (!store.getState().isNimbaEnabled) return;
     this.isNimbaPresent = true;
     narrator.speak("free-exploration", () => this.presentSky());
   }
 
   restart(): void {
+    if (this.place === "salvador") {
+      this.leaveSalvador(() => this.restart());
+      return;
+    }
     const { store, timeline } = this.deps;
     this.beginScene();
     store.setState({ phase: "welcome" });
     this.isNimbaPresent = false;
-    this.travelTo("welcome", 6);
+    this.travelTo("welcome", this.returnSeconds);
     timeline.after(4.5, () => store.setState({ panel: "welcome" }));
     timeline.after(11, () => this.meetNimba());
   }
@@ -110,6 +149,7 @@ export class JourneyDirector {
     if (["welcome", "exploring"].includes(this.deps.store.getState().phase)) {
       this.isNimbaPresent = true;
     }
+    this.aboutVisit.holdAdvance();
     this.deps.narrator.repeatLast();
   }
 
@@ -117,11 +157,14 @@ export class JourneyDirector {
     const { store, narrator } = this.deps;
     const { isNimbaEnabled, phase, hasDeparted } = store.getState();
     const isEnabled = !isNimbaEnabled;
-    const isVisiting = phase === "exploring" || phase === "salvador";
+    const isVisiting = ["exploring", "salvador", "about"].includes(phase);
 
     store.setState({ isNimbaEnabled: isEnabled });
     narrator.isMuted = !isEnabled;
-    if (!isEnabled) narrator.hush();
+    if (!isEnabled) {
+      narrator.hush();
+      this.aboutVisit.continueWithoutGuide();
+    }
     if (isVisiting) this.isNimbaPresent = isEnabled;
     if (isEnabled && hasDeparted && phase !== "introduction" && phase !== "forming") {
       narrator.speak("acknowledgement");
@@ -143,6 +186,39 @@ export class JourneyDirector {
   chooseMoonPhase(index: number): void {
     this.deps.sound.playTap();
     this.deps.sky.chooseMoonPhase(index);
+  }
+
+  private arriveInSalvador(): void {
+    this.place = "salvador";
+    this.isVeiled = false;
+    this.deps.sound.setAtSea(true);
+    this.deps.store.setState({ phase: "about" });
+    this.aboutVisit.begin();
+  }
+
+  /** Sobe pelas nuvens e só então segue para o próximo destino. */
+  private leaveSalvador(continueJourney: () => void): void {
+    if (this.isLeavingSalvador) return;
+    const { timeline, camera, sound, salvador, prefersReducedMotion } = this.deps;
+    this.beginScene();
+    this.isLeavingSalvador = true;
+    sound.playTravel();
+    if (!prefersReducedMotion) salvador.depart(6.4);
+    timeline.after(this.pace(2.5, 0.05), () => {
+      this.isVeiled = true;
+    });
+    timeline.after(this.pace(4.1, 0.9), () => {
+      this.isLeavingSalvador = false;
+      this.isVeiled = false;
+      this.place = "space";
+      sound.setAtSea(false);
+      camera.jumpTo("ascent");
+      continueJourney();
+    });
+  }
+
+  private get returnSeconds(): number {
+    return this.deps.camera.isNearSurface ? 8.5 : 6;
   }
 
   /** Nome, nuvem e halo: cada fala muda a forma da Nimba. */
@@ -199,7 +275,13 @@ export class JourneyDirector {
     narrator.forgetContinuation();
     narrator.hush();
     this.nimbaShape = "spiral";
-    store.setState({ panel: null, canSkipIntroduction: false, nameOriginStep: null });
+    store.setState({
+      panel: null,
+      canSkipIntroduction: false,
+      nameOriginStep: null,
+      stopIndex: null,
+    });
+    this.isVeiled = false;
   }
 
   private travelTo(pose: CameraPoseId, seconds: number): void {

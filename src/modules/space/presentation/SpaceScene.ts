@@ -4,11 +4,13 @@ import type { FrameContext } from "@/shared/three/frame-context";
 import { toGlobePosition, type GeographicPoint } from "@/shared/three/geographic-coordinates";
 import { loadWrappingTexture } from "@/shared/three/texture-loader";
 import { Comets } from "./comets/Comets";
+import { LowClouds } from "./descent/LowClouds";
 import { Earth } from "./earth/Earth";
 import { LocationMarker } from "./location-marker/LocationMarker";
 import { MagneticField } from "./magnetic-field/MagneticField";
-import { AtmosphericMeteor } from "./meteors/AtmosphericMeteor";
 import { DriftingRocks } from "./meteors/DriftingRocks";
+import { findPathOverNightSide } from "./meteors/find-path-over-night-side";
+import { Meteor } from "./meteors/Meteor";
 import { Moon, type MoonPlacement } from "./moon-and-sun/Moon";
 import { Sun } from "./moon-and-sun/Sun";
 import { SatelliteConstellation } from "./satellites/SatelliteConstellation";
@@ -52,11 +54,12 @@ export class SpaceScene {
 
   private readonly sky = createSkyUniforms();
   private readonly earth: Earth;
+  private readonly lowClouds: LowClouds;
   private readonly stars: Stars;
   private readonly galaxies: DistantGalaxies;
   private readonly comets: Comets;
   private readonly satellites: SatelliteConstellation;
-  private readonly meteor: AtmosphericMeteor;
+  private readonly meteor: Meteor;
   private readonly rocks: DriftingRocks;
   private cometsPresence = 0;
   private satellitesPresence = 0;
@@ -69,7 +72,13 @@ export class SpaceScene {
     this.galaxies = new DistantGalaxies(this.uniforms, this.sky, isCompact);
     this.comets = new Comets(this.uniforms, isCompact);
     this.satellites = new SatelliteConstellation(this.uniforms);
-    this.meteor = new AtmosphericMeteor(this.uniforms);
+    this.meteor = new Meteor(this.uniforms.uTime, {
+      firstDelay: 2.2,
+      minimumInterval: 5,
+      intervalVariation: 6,
+      size: 0.62,
+    });
+    this.lowClouds = new LowClouds(this.uniforms);
     this.rocks = new DriftingRocks(this.uniforms, isCompact);
     this.marker = new LocationMarker(this.uniforms, markedLocation);
     this.magneticField = new MagneticField(this.uniforms, isCompact);
@@ -78,6 +87,7 @@ export class SpaceScene {
     this.background.add(this.stars.object, this.galaxies.object, this.sun.object);
     this.foreground.add(
       this.earth.object,
+      this.lowClouds.object,
       this.comets.object,
       this.satellites.object,
       this.meteor.object,
@@ -112,12 +122,31 @@ export class SpaceScene {
 
     const distance = frame.camera.position.length();
     const canShowRocks = view.isFlying && !frame.prefersReducedMotion;
-    this.meteor.update(frame, canShowRocks && distance > MINIMUM_METEOR_DISTANCE);
+    const canShowMeteor = canShowRocks && distance > MINIMUM_METEOR_DISTANCE;
+    this.meteor.update(frame, () =>
+      canShowMeteor
+        ? findPathOverNightSide(
+            this.uniforms.uCameraPosition.value,
+            this.uniforms.uSunDirection.value,
+          )
+        : null,
+    );
     this.rocks.update(frame, canShowRocks && distance > MINIMUM_ROCKS_DISTANCE);
 
     this.sun.update(frame, view.isExploring);
     this.moon?.update(frame, view.moonPlacement);
     this.magneticField.update(frame, this.sun, view.isExploring);
+  }
+
+  /** Vistos da superfície, só o céu distante continua em cena. */
+  updateSkyFromSurface(
+    frame: FrameContext,
+    view: { skyRotation: Matrix3; skyIntensity: number },
+  ): void {
+    this.uniforms.uTime.value += frame.deltaSeconds;
+    this.updateSky(frame, { ...view, starsIntensity: view.skyIntensity });
+    this.sun.update(frame, false);
+    this.moon?.update(frame, null);
   }
 
   private updateUniforms({ camera, deltaSeconds }: FrameContext, view: SpaceView): void {
@@ -129,9 +158,13 @@ export class SpaceScene {
     uniforms.uSunDirection.value.copy(toGlobePosition(view.sun));
     uniforms.uProximity.value = 1 - smootherStep((camera.position.length() - 1.02) / 0.34);
     this.earth.object.visible = view.planetVisibility > 0.001;
+    this.lowClouds.update();
   }
 
-  private updateSky({ pixelScale }: FrameContext, view: SpaceView): void {
+  private updateSky(
+    { pixelScale }: FrameContext,
+    view: Pick<SpaceView, "skyRotation" | "skyIntensity" | "starsIntensity">,
+  ): void {
     this.sky.uSkyRotation.value.copy(view.skyRotation);
     this.sky.uIntensity.value = view.skyIntensity;
     this.stars.intensity = view.starsIntensity;

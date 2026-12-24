@@ -10,6 +10,8 @@ export interface Profile {
   positioning: string;
   role: string;
   biography: string[];
+  /** Tecnologias que ganham destaque dentro da biografia. */
+  highlightedTerms: string[];
   strengths: Strength[];
   goal: string;
   photo: { src: string; alt: string; width: number; height: number };

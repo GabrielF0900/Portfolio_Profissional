@@ -7,6 +7,6 @@ export {
   type VoicePlayer,
 } from "./application/Narrator";
 export { narrationsData as narrations } from "./infrastructure/narrations-data";
-export { Captions } from "./presentation/Captions";
+export { Captions, type CaptionPlacement } from "./presentation/Captions";
 export { NameOrigin, type NameOriginStep } from "./presentation/NameOrigin";
 export { TourChoice } from "./presentation/TourChoice";

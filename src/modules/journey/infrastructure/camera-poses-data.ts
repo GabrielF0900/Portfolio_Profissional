@@ -45,4 +45,21 @@ export const cameraPosesData: Readonly<Record<CameraPoseId, ResponsiveCameraPose
       offsetX: 0.02, offsetY: -0.3, skyX: 0.3, skyY: 0.78,
     },
   ),
+  /* logo acima das nuvens, onde a cena muda para o mar de Salvador */
+  descent: createPose(
+    {
+      latitude: -15.2, longitude: -39.2, distance: 1.016, tilt: 66,
+      offsetX: 0.1, offsetY: -0.05, skyX: 0.1, skyY: 1.1,
+      sunLongitude: 90, sunLatitude: 14,
+    },
+    { offsetX: 0 },
+  ),
+  ascent: createPose(
+    {
+      latitude: -16.5, longitude: -39.2, distance: 1.024, tilt: 72,
+      offsetX: 0.1, offsetY: -0.05, skyX: 0.1, skyY: 1.1,
+      sunLongitude: 88, sunLatitude: 12,
+    },
+    { offsetX: 0 },
+  ),
 };

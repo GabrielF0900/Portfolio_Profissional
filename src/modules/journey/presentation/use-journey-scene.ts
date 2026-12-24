@@ -30,8 +30,13 @@ export function useJourneyScene() {
       const canvas = canvasRef.current;
       const labels = labelsRef.current;
       if (!isActive || !canvas || !labels) return;
-      const codeFontFamily = getComputedStyle(canvas).getPropertyValue("--font-code");
-      const scene = new JourneyScene({ canvas, labels, journey, captions, codeFontFamily });
+      const surface = canvas.parentElement ?? canvas;
+      const styles = getComputedStyle(canvas);
+      const fonts = {
+        code: styles.getPropertyValue("--font-code"),
+        text: styles.getPropertyValue("--font-text"),
+      };
+      const scene = new JourneyScene({ canvas, surface, labels, journey, captions, fonts });
       sceneRef.current = scene;
       await scene.load();
     };
