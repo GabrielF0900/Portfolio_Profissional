@@ -29,7 +29,7 @@ export const cameraPosesData: Readonly<Record<CameraPoseId, ResponsiveCameraPose
   exploring: createPose(
     {
       latitude: -8, longitude: -46, distance: 5.7, tilt: 0,
-      offsetX: 0, offsetY: 0.2, skyX: -0.64, skyY: 0.3,
+      offsetX: 0, offsetY: 0.24, skyX: -0.64, skyY: 0.3,
       sunLongitude: 74, sunLatitude: 20,
     },
     { distance: 8.4, offsetY: 0.17, skyX: -0.2, skyY: 0.72 },

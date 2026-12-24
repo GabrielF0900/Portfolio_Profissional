@@ -10,9 +10,13 @@ import { LocationMarker } from "./location-marker/LocationMarker";
 import { MagneticField } from "./magnetic-field/MagneticField";
 import { DriftingRocks } from "./meteors/DriftingRocks";
 import { findPathOverNightSide } from "./meteors/find-path-over-night-side";
+import { InternationalSpaceStation } from "./international-station/InternationalSpaceStation";
 import { Meteor } from "./meteors/Meteor";
 import { Moon, type MoonPlacement } from "./moon-and-sun/Moon";
 import { Sun, type SunSetting } from "./moon-and-sun/Sun";
+import type { DiscPlacement } from "./planets/PlanetDisc";
+import type { PlanetId } from "./planets/planets-data";
+import { SolarSystem } from "./planets/SolarSystem";
 import { SatelliteConstellation } from "./satellites/SatelliteConstellation";
 import { DeepSky } from "./sky/DeepSky";
 import { DistantGalaxies } from "./sky/DistantGalaxies";
@@ -44,6 +48,14 @@ export interface SpaceView {
   /** Onde o Sol aparece, ou null quando ele fica fora da cena. */
   sunSetting: SunSetting | null;
   moonPlacement: MoonPlacement | null;
+  /** Planeta escolhido para ver de perto, no lugar da Lua, ou null. */
+  chosenPlanet: PlanetId | null;
+  planetPlacement: DiscPlacement;
+  /** Outros planetas, pequenos, no céu ao fundo. */
+  showsDistantPlanets: boolean;
+  /** A câmera acompanha a Estação Espacial Internacional. */
+  isFollowingStation: boolean;
+  pointer: Readonly<{ x: number; y: number }>;
 }
 
 const MINIMUM_ROCKS_DISTANCE = 2.2;
@@ -59,7 +71,9 @@ export class SpaceScene {
   readonly marker: LocationMarker;
   readonly magneticField: MagneticField;
   readonly sun: Sun;
+  readonly planets: SolarSystem;
   moon: Moon | null = null;
+  station: InternationalSpaceStation | null = null;
 
   private readonly sky = createSkyUniforms();
   private readonly earth: Earth;
@@ -92,8 +106,9 @@ export class SpaceScene {
     this.marker = new LocationMarker(this.uniforms, markerLocation);
     this.magneticField = new MagneticField(this.uniforms, isCompact);
     this.sun = new Sun(this.uniforms);
+    this.planets = new SolarSystem(isCompact);
 
-    this.background.add(this.stars.object, this.galaxies.object, this.sun.object);
+    this.background.add(this.stars.object, this.galaxies.object, this.sun.object, this.planets.object);
     this.foreground.add(
       this.earth.object,
       this.lowClouds.object,
@@ -114,6 +129,14 @@ export class SpaceScene {
       await loadWrappingTexture(renderer, "/textures/moon/surface.webp"),
     );
     this.background.add(this.moon.object);
+  }
+
+  /** Estação e planetas, montados nas pausas da viagem para não pesar na abertura. */
+  async loadExtras(renderer: WebGLRenderer, waitForPause: () => Promise<void>): Promise<void> {
+    await waitForPause();
+    this.station = new InternationalSpaceStation(this.uniforms);
+    this.foreground.add(this.station.object);
+    await this.planets.prepare(renderer, waitForPause);
   }
 
   loadPlanet(renderer: WebGLRenderer, onTextureReady: () => Promise<void>): Promise<void> {
@@ -139,6 +162,7 @@ export class SpaceScene {
 
   dispose(): void {
     this.heavyLayers.forEach((layer) => layer.dispose());
+    this.planets.dispose();
   }
 
   private get heavyLayers() {
@@ -155,7 +179,7 @@ export class SpaceScene {
     this.updateOrbits(frame, view);
 
     const distance = frame.camera.position.length();
-    const canShowRocks = view.showsRocks && !frame.prefersReducedMotion;
+    const canShowRocks = view.showsRocks && !view.isFollowingStation && !frame.prefersReducedMotion;
     const canShowMeteor = canShowRocks && distance > MINIMUM_METEOR_DISTANCE;
     this.meteor.update(frame, () =>
       canShowMeteor
@@ -168,7 +192,18 @@ export class SpaceScene {
     this.rocks.update(frame, canShowRocks && distance > MINIMUM_ROCKS_DISTANCE);
 
     this.sun.update(frame, view.sunSetting);
-    this.moon?.update(frame, view.moonPlacement);
+    this.moon?.update(frame, view.chosenPlanet ? null : view.moonPlacement);
+    this.planets.update(frame, {
+      chosenPlanet: view.chosenPlanet,
+      closePlacement: view.planetPlacement,
+      showsDistantPlanets: view.showsDistantPlanets,
+      skyRotation: view.skyRotation,
+    });
+    this.station?.update(frame, {
+      opacity: this.satellitesPresence * view.planetVisibility,
+      isFollowing: view.isFollowingStation,
+      pointer: view.pointer,
+    });
     this.magneticField.update(frame, this.sun, view.isExploring);
   }
 
@@ -227,7 +262,9 @@ export class SpaceScene {
       easeFactor(deltaSeconds, 1.6),
     );
     this.comets.update(frame, this.cometsPresence * view.planetVisibility);
-    this.satellites.update(pixelScale, this.satellitesPresence);
+    /* de perto, os satélites ampliados pareceriam maiores que a estação */
+    const nearStation = this.station?.cameraView.presence ?? 0;
+    this.satellites.update(pixelScale, this.satellitesPresence * (1 - nearStation));
     this.marker.opacity = this.markerPresence;
   }
 

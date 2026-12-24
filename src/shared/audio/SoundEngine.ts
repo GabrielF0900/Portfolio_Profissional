@@ -2,8 +2,12 @@ import { connectAmbientPad } from "./ambient-pad";
 import { createReverbBuffer, createRumbleBuffer } from "./noise-buffers";
 import { connectSeaAmbience } from "./sea-ambience";
 import { connectServerRoomAmbience } from "./server-room-ambience";
+import { DEFAULT_SOUND_LEVELS, toGain, type SoundLevels } from "./sound-levels";
+import { detectSpeakerProfile, type SpeakerProfile } from "./speaker-profile";
 
 const MASTER_VOLUME = 0.9;
+/** O limitador dos navegadores aumenta o som por conta própria. Aqui ele volta ao lugar. */
+const LIMITER_COMPENSATION = 0.72;
 const AMBIENT_VOLUME = 0.5;
 const AMBIENT_VOLUME_UNDER_SPEECH = 0.17;
 const SEA_VOLUME = 1.8;
@@ -27,45 +31,88 @@ interface AudioGraph {
   ambient: GainNode;
   sea: GainNode;
   serverRoom: GainNode;
-  reverb: ConvolverNode;
+  /** Saída dos efeitos, já com reverberação. */
+  effects: GainNode;
+  /** Volume do fundo, direto e na reverberação. */
+  ambienceLevels: readonly GainNode[];
   speech: GainNode;
   speechAnalyser: AnalyserNode;
 }
 
-function createAudioGraph(): AudioGraph {
-  const context = new AudioContext();
+/** Dois filtros em série tiram os graves que o alto-falante não consegue reproduzir. */
+function connectSpeakers(
+  context: AudioContext,
+  source: AudioNode,
+  { lowestFrequency }: SpeakerProfile,
+): void {
+  const createHighpass = () =>
+    new BiquadFilterNode(context, { type: "highpass", frequency: lowestFrequency, Q: 0.6 });
+  const limiter = new DynamicsCompressorNode(context, {
+    threshold: -8,
+    ratio: 12,
+    attack: 0.004,
+  });
+  source
+    .connect(createHighpass())
+    .connect(createHighpass())
+    .connect(limiter)
+    .connect(new GainNode(context, { gain: LIMITER_COMPENSATION }))
+    .connect(context.destination);
+}
 
-  const master = new GainNode(context, { gain: MASTER_VOLUME });
-  const limiter = new DynamicsCompressorNode(context, { threshold: -8, ratio: 12, attack: 0.004 });
-  master.connect(limiter).connect(context.destination);
+function createAudioGraph(speakers: SpeakerProfile): AudioGraph {
+  const context = new AudioContext({ latencyHint: speakers.latencyHint });
 
-  const reverb = new ConvolverNode(context, { buffer: createReverbBuffer(context, 5) });
+  const master = new GainNode(context, { gain: 0 });
+  connectSpeakers(context, master, speakers);
+
+  const reverb = new ConvolverNode(context, { buffer: createReverbBuffer(context, speakers.reverbSeconds) });
   reverb.connect(new GainNode(context, { gain: 0.9 })).connect(master);
 
+  const effects = new GainNode(context);
+  effects.connect(master);
+  effects.connect(reverb);
+
+  const ambienceLevel = new GainNode(context);
+  ambienceLevel.connect(master);
+  const ambienceReverbLevel = new GainNode(context);
+  ambienceReverbLevel.connect(reverb);
+
   const ambient = new GainNode(context, { gain: 0 });
-  ambient.connect(master);
-  ambient.connect(new GainNode(context, { gain: 0.55 })).connect(reverb);
+  ambient.connect(ambienceLevel);
+  ambient.connect(new GainNode(context, { gain: 0.55 })).connect(ambienceReverbLevel);
   connectAmbientPad(context, ambient);
 
   const sea = new GainNode(context, { gain: 0 });
-  sea.connect(master);
+  sea.connect(ambienceLevel);
 
   const serverRoom = new GainNode(context, { gain: 0 });
-  serverRoom.connect(master);
+  serverRoom.connect(ambienceLevel);
   connectServerRoomAmbience(context, serverRoom);
 
-  const speech = new GainNode(context, { gain: 1.05 });
+  const speech = new GainNode(context);
   const speechAnalyser = new AnalyserNode(context, { fftSize: 512 });
   speech.connect(speechAnalyser).connect(master);
   speech.connect(new GainNode(context, { gain: 0.1 })).connect(reverb);
 
-  return { context, master, ambient, sea, serverRoom, reverb, speech, speechAnalyser };
+  return {
+    context,
+    master,
+    ambient,
+    sea,
+    serverRoom,
+    effects,
+    ambienceLevels: [ambienceLevel, ambienceReverbLevel],
+    speech,
+    speechAnalyser,
+  };
 }
 
 /** Todo o som do site: fundo espacial, transições e a voz gravada da Nimba. */
 export class SoundEngine {
   private graph: AudioGraph | null = null;
   private isEnabled = true;
+  private levels: SoundLevels = DEFAULT_SOUND_LEVELS;
   private ambience: Ambience = "space";
   private readonly recordings = new Map<string, AudioBuffer>();
   private currentSpeech: AudioBufferSourceNode | null = null;
@@ -74,10 +121,11 @@ export class SoundEngine {
   /** Só pode ser chamado depois de um toque ou clique, por regra dos navegadores. */
   start(): void {
     if (this.graph) return;
-    this.graph = createAudioGraph();
+    const speakers = detectSpeakerProfile();
+    this.graph = createAudioGraph(speakers);
     void this.graph.context.resume();
-    this.setEnabled(this.isEnabled);
-    this.playDeparture(this.graph);
+    this.applyLevels();
+    this.playDeparture(this.graph, speakers.impactPitch);
   }
 
   /** Baixa as gravações em segundo plano. Uma falha deixa a fala apenas na legenda. */
@@ -121,9 +169,13 @@ export class SoundEngine {
 
   setEnabled(isEnabled: boolean): void {
     this.isEnabled = isEnabled;
-    if (!this.graph) return;
-    const { master, context } = this.graph;
-    master.gain.setTargetAtTime(isEnabled ? MASTER_VOLUME : 0, context.currentTime, 0.12);
+    this.applyLevels();
+  }
+
+  /** Volumes escolhidos pela pessoa. Valem na hora, sem estalo. */
+  setLevels(levels: SoundLevels): void {
+    this.levels = levels;
+    this.applyLevels();
   }
 
   setPaused(isPaused: boolean): void {
@@ -208,8 +260,7 @@ export class SoundEngine {
         volume.gain.linearRampToValueAtTime(volumes[i], start + 1.7);
         volume.gain.linearRampToValueAtTime(0, start + 4.8);
         oscillator.connect(volume);
-        volume.connect(graph.master);
-        volume.connect(graph.reverb);
+        volume.connect(graph.effects);
         oscillator.start(start);
         oscillator.stop(start + 4.9);
       });
@@ -219,7 +270,7 @@ export class SoundEngine {
   /** Sopro que acelera dentro da fibra óptica e se abre em um acorde claro. */
   playFiberFlight(): void {
     this.whenAudible((graph) => {
-      const { context, master, reverb } = graph;
+      const { context, effects } = graph;
       const now = context.currentTime;
       const rush = new AudioBufferSourceNode(context, {
         buffer: createRumbleBuffer(context, 2),
@@ -235,8 +286,7 @@ export class SoundEngine {
       volume.gain.linearRampToValueAtTime(0.16, now + 6.4);
       volume.gain.linearRampToValueAtTime(0, now + 8.8);
       rush.connect(filter).connect(volume);
-      volume.connect(master);
-      volume.connect(reverb);
+      volume.connect(effects);
       rush.start(now);
       rush.stop(now + 9);
       [220, 329.63, 440, 659.25].forEach((frequency, i) =>
@@ -248,7 +298,7 @@ export class SoundEngine {
   /** Sopro grave da erupção e um brilho leve quando o campo desvia o plasma. */
   playSolarEruption(): void {
     this.whenAudible((graph) => {
-      const { context, master } = graph;
+      const { context, effects } = graph;
       const now = context.currentTime;
       const rumble = new AudioBufferSourceNode(context, {
         buffer: createRumbleBuffer(context, 2),
@@ -263,13 +313,25 @@ export class SoundEngine {
       volume.gain.linearRampToValueAtTime(0.16, now + 1.2);
       volume.gain.linearRampToValueAtTime(0.1, now + 3);
       volume.gain.linearRampToValueAtTime(0, now + 6.4);
-      rumble.connect(filter).connect(volume).connect(master);
+      rumble.connect(filter).connect(volume).connect(effects);
       rumble.start(now);
       rumble.stop(now + 6.6);
       [587.33, 880, 1318.5].forEach((frequency, i) =>
         this.playNote(graph, frequency, now + 2.2 + i * 0.22, 0.018, 3),
       );
     });
+  }
+
+  private applyLevels(): void {
+    if (!this.graph) return;
+    const { context, master, speech, effects, ambienceLevels } = this.graph;
+    const { general, voice, ambience, effects: effectsLevel } = this.levels;
+    const setVolume = ({ gain }: GainNode, volume: number) =>
+      gain.setTargetAtTime(volume, context.currentTime, 0.05);
+    setVolume(master, this.isEnabled ? MASTER_VOLUME * toGain(general) : 0);
+    setVolume(speech, toGain(voice) * 1.05);
+    setVolume(effects, toGain(effectsLevel));
+    ambienceLevels.forEach((level) => setVolume(level, toGain(ambience)));
   }
 
   private get ambientVolume(): number {
@@ -285,20 +347,20 @@ export class SoundEngine {
   }
 
   /** Impacto grave da partida, com o fundo surgindo aos poucos. */
-  private playDeparture(graph: AudioGraph): void {
-    const { context, ambient, master } = graph;
+  private playDeparture(graph: AudioGraph, pitch: number): void {
+    const { context, ambient, effects } = graph;
     const now = context.currentTime;
     ambient.gain.setValueAtTime(0, now);
     ambient.gain.linearRampToValueAtTime(AMBIENT_VOLUME, now + 4.5);
 
     const impact = new OscillatorNode(context);
-    impact.frequency.setValueAtTime(92, now);
-    impact.frequency.exponentialRampToValueAtTime(31, now + 1.6);
+    impact.frequency.setValueAtTime(92 * pitch, now);
+    impact.frequency.exponentialRampToValueAtTime(31 * pitch, now + 1.6);
     const volume = new GainNode(context, { gain: 0 });
     volume.gain.setValueAtTime(0, now);
     volume.gain.linearRampToValueAtTime(0.6, now + 0.02);
     volume.gain.exponentialRampToValueAtTime(SILENCE, now + 3);
-    impact.connect(volume).connect(master);
+    impact.connect(volume).connect(effects);
     impact.start(now);
     impact.stop(now + 3);
 
@@ -308,7 +370,7 @@ export class SoundEngine {
   }
 
   private playNote(
-    { context, master, reverb }: AudioGraph,
+    { context, effects }: AudioGraph,
     frequency: number,
     start: number,
     peakVolume: number,
@@ -320,8 +382,7 @@ export class SoundEngine {
     volume.gain.linearRampToValueAtTime(peakVolume, start + 0.012);
     volume.gain.exponentialRampToValueAtTime(SILENCE, start + duration);
     oscillator.connect(volume);
-    volume.connect(master);
-    volume.connect(reverb);
+    volume.connect(effects);
     oscillator.start(start);
     oscillator.stop(start + duration);
   }

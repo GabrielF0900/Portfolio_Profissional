@@ -1,3 +1,4 @@
+import type { SoundLevels } from "@/shared/audio/sound-levels";
 import type { CameraPoseId } from "../domain/camera-pose";
 import type { JourneyPlace } from "./SurfaceTravel";
 
@@ -13,6 +14,7 @@ export interface JourneyCamera {
 export interface JourneySound {
   start: () => void;
   setEnabled: (isEnabled: boolean) => void;
+  setLevels: (levels: SoundLevels) => void;
   preloadRecordings: (urlsById: Readonly<Record<string, string>>) => Promise<void>;
   loadSeaRecording: (url: string) => Promise<void>;
   /** Troca o som de fundo pelo do lugar em cena. */

@@ -1,5 +1,8 @@
 import { clamp, easeFactor } from "@/shared/math/interpolation";
 
+/** Com a aba escondida não há quadros, e o carregamento segue por este limite. */
+const LONGEST_FRAME_WAIT = 80;
+
 /** Passos concluídos de verdade, mostrados em um ritmo suave. */
 export class LoadingTracker {
   private completedSteps = 0;
@@ -12,10 +15,13 @@ export class LoadingTracker {
     private readonly minimumSeconds: number,
   ) {}
 
-  /** Conta um passo e devolve o controle ao navegador, para a tela não travar. */
+  /** Conta um passo e espera um quadro ser desenhado, para a tela não travar. */
   completeStep = (): Promise<void> => {
     this.completedSteps++;
-    return new Promise((resolve) => setTimeout(resolve));
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => setTimeout(resolve));
+      setTimeout(resolve, LONGEST_FRAME_WAIT);
+    });
   };
 
   update(deltaSeconds: number): number {

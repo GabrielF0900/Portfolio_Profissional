@@ -23,6 +23,7 @@ import type { Store } from "@/shared/state/create-store";
 import type { GeographicPoint } from "@/shared/three/geographic-coordinates";
 import type { FrameContext, Viewport } from "@/shared/three/frame-context";
 import { createNoiseTexture } from "@/shared/three/noise-texture";
+import type { SectionCameraView } from "@/shared/three/section-camera-view";
 import { loadImage } from "@/shared/three/texture-loader";
 import { Timeline } from "@/shared/time/Timeline";
 import { JourneyDirector } from "../../application/JourneyDirector";
@@ -46,7 +47,7 @@ import { technologiesTourData } from "../../infrastructure/technologies-tour-dat
 import { AdaptiveQuality } from "./AdaptiveQuality";
 import { DetailHotspots } from "./DetailHotspots";
 import { LoadingTracker } from "./LoadingTracker";
-import { getMoonPlacement } from "./moon-placements";
+import { getMoonPlacement, getPlanetPlacement } from "./moon-placements";
 import { OrbitalSections } from "./OrbitalSections";
 import { OrbitCamera } from "./OrbitCamera";
 import { connectPointerControls } from "./PointerControls";
@@ -70,6 +71,8 @@ const COMPACT_SCREEN_SIZE = 560;
 const LONGEST_SIMULATED_FRAME = 0.05;
 const RESIZE_DELAY = 120;
 const SHADER_COMPILE_TIMEOUT = 12_000;
+/** Intervalo entre as conferências de que a tela está calma. */
+const CALM_CHECK_INTERVAL = 150;
 /**
  * Fontes, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta, Salvador,
  * Experiência, Certificações, Projetos, Contato, datacenter e shaders.
@@ -147,7 +150,7 @@ export class JourneyScene {
     this.renderer = createRenderer(options.canvas);
     this.prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.isCompact = Math.min(this.viewport.width, this.viewport.height) < COMPACT_SCREEN_SIZE;
-    this.loading = new LoadingTracker(LOADING_STEPS, this.prefersReducedMotion ? 0.8 : 5.2);
+    this.loading = new LoadingTracker(LOADING_STEPS, this.prefersReducedMotion ? 0.8 : 3.2);
     this.orbitCamera = new OrbitCamera(this.viewport, this.prefersReducedMotion);
     const createQuality = (hasPlanet: boolean) =>
       new AdaptiveQuality(
@@ -245,13 +248,19 @@ export class JourneyScene {
     await completeStep();
     await this.compileShaders(space);
     await completeStep();
-    /* preparadas enquanto a abertura toca, para a chegada às seções não travar */
+    /* preparadas nas pausas da abertura, para nem ela nem a chegada às seções travarem */
+    await this.waitForCalm();
+    await space.loadExtras(this.renderer, () => this.waitForCalm());
+    await this.waitForCalm();
     await this.renderer.compileAsync(salvador.scene, salvador.camera);
     for (const scene of orbitalScenes) {
+      await this.waitForCalm();
       await this.renderer.compileAsync(scene, this.orbitCamera.camera, space.foreground);
       space.foreground.add(scene);
     }
+    await this.waitForCalm();
     await this.renderer.compileAsync(datacenter.scene, datacenter.camera);
+    await this.waitForCalm();
     await datacenter.prepareArrival(this.renderer);
   }
 
@@ -372,6 +381,15 @@ export class JourneyScene {
     await Promise.race([fonts.catch(() => undefined), wait(1500)]);
   }
 
+  /** Espera as partículas terminarem de formar o nome ou o planeta. */
+  private async waitForCalm(): Promise<void> {
+    const isBusy = () => {
+      const { phase, isReady } = this.options.journey.getState();
+      return phase === "forming" || !isReady;
+    };
+    while (!this.isDisposed && isBusy()) await wait(CALM_CHECK_INTERVAL);
+  }
+
   /** Uma placa de vídeo lenta não segura a abertura além do tempo máximo. */
   private async compileShaders(space: SpaceScene): Promise<void> {
     const { camera } = this.orbitCamera;
@@ -416,7 +434,7 @@ export class JourneyScene {
       pointer: this.orbitCamera.pointerPosition,
       focusedDetail: this.focusedDetail,
     });
-    this.orbitCamera.update(deltaSeconds, this.orbitalSections.cameraViews);
+    this.orbitCamera.update(deltaSeconds, this.cameraViews);
     this.updateOpening(frame);
     if (this.place === "salvador") this.updateSalvador(frame);
     else if (this.place === "datacenter") this.updateDatacenter(frame);
@@ -445,7 +463,7 @@ export class JourneyScene {
   private updateSpace(frame: FrameContext): void {
     const { space, orbitCamera } = this;
     if (!space) return;
-    const { phase } = this.options.journey.getState();
+    const { phase, chosenPlanet, isFollowingStation } = this.options.journey.getState();
     const seconds = this.director.secondsSinceDeparture ?? -Infinity;
     const planetVisibility = this.prefersReducedMotion
       ? smootherStep((seconds - 0.2) / 0.6)
@@ -454,10 +472,11 @@ export class JourneyScene {
     const isInOrbitalSection = isOrbitalPhase(phase);
     const isAtSectionOverview = this.orbitalSections.isShowingOverview(phase);
     const location = this.getMarkedLocation(phase === "experience" && isAtSectionOverview);
-    const isExploring = phase === "exploring" && orbitCamera.flightCompletion > 0.6;
+    const isExploring =
+      phase === "exploring" && !isFollowingStation && orbitCamera.flightCompletion > 0.6;
     const isMoonInView = isInOrbitalSection
       ? isAtSectionOverview
-      : orbitCamera.flightCompletion > 0.55;
+      : !isFollowingStation && orbitCamera.flightCompletion > 0.55;
 
     space.update(frame, {
       planetVisibility,
@@ -468,7 +487,8 @@ export class JourneyScene {
       verticalShift: -orbitCamera.centerOffset.y,
       lowCloudsIntensity: 1 - 0.12 * this.orbitalSections.presence,
       lowCloudsCenter: lowCloudsCenters[phase] ?? BRAZIL,
-      showsComets: !isApproachingPhase(phase) && !isInOrbitalSection && planetVisibility > 0.6,
+      showsComets:
+        !isApproachingPhase(phase) && !isInOrbitalSection && !isFollowingStation && planetVisibility > 0.6,
       satellitesOpacity: planetVisibility > 0.6 ? this.satellitesOpacity : 0,
       markedLocation: location?.place ?? null,
       /* no Contato, nada passa na frente da rede, do nome e do Sol */
@@ -477,12 +497,18 @@ export class JourneyScene {
       sunSetting: this.director.isAtFarewell ? "horizon" : isExploring ? "corner" : null,
       moonPlacement:
         hasPlanetFormed && isMoonInView ? getMoonPlacement(phase, frame.viewport.isNarrow) : null,
+      chosenPlanet: isExploring ? chosenPlanet : null,
+      planetPlacement: getPlanetPlacement(frame.viewport.isNarrow, chosenPlanet === "saturn"),
+      showsDistantPlanets: hasPlanetFormed && !this.director.isAtFarewell,
+      isFollowingStation,
+      pointer: orbitCamera.pointerPosition,
     });
     this.labels?.update(
       frame,
       location && !(isInOrbitalSection && frame.viewport.isNarrow)
         ? { name: location.place.name, position: location.labelPosition }
         : null,
+      isExploring || phase === "welcome",
     );
     if (space.moon) {
       this.options.journey.setState({ moonPhaseIndex: space.moon.cycle.phaseIndex });
@@ -575,6 +601,13 @@ export class JourneyScene {
     if (!nimba?.object.visible && !descent?.isVisible) return;
     renderer.clearDepth();
     renderer.render(overlay, orbit.camera);
+  }
+
+  /** Câmeras em cena, da primeira para a última. A da estação fica por cima das seções. */
+  private get cameraViews(): readonly SectionCameraView[] {
+    const { cameraViews } = this.orbitalSections;
+    const stationView = this.space?.station?.cameraView;
+    return stationView && stationView.presence > 0 ? [...cameraViews, stationView] : cameraViews;
   }
 
   /** O destaque vale só na parada em que foi feito. */

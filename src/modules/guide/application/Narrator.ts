@@ -93,7 +93,9 @@ export class Narrator {
 
   /** A viagem mudou de rumo: a última fala ainda pode ser repetida, mas não leva a outra. */
   forgetContinuation(): void {
-    if (this.last) this.last = { id: this.last.id };
+    if (!this.last) return;
+    if (this.last.scheduledFinish) this.timeline.cancel(this.last.scheduledFinish);
+    this.last = { id: this.last.id };
   }
 
   update(): void {

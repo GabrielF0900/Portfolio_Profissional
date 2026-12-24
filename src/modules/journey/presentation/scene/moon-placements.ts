@@ -1,4 +1,4 @@
-import { BLOOD_MOON_INDEX, type MoonPlacement } from "@/modules/space/scene";
+import { BLOOD_MOON_INDEX, type DiscPlacement, type MoonPlacement } from "@/modules/space/scene";
 import type { JourneyPhase } from "../../application/journey-state";
 
 interface ResponsivePlacement {
@@ -29,6 +29,13 @@ const placements: Partial<Record<JourneyPhase, ResponsivePlacement>> = {
     narrow: { x: 0.74, y: -0.1, radius: 0.066, fixedPhase: BLOOD_MOON_INDEX },
   },
 };
+
+/** Um planeta de perto ocupa o lugar da Lua, maior que ela. */
+export function getPlanetPlacement(isNarrow: boolean, hasRings: boolean): DiscPlacement {
+  const radius = isNarrow ? 0.1 : 0.27;
+  const { x, y } = isNarrow ? { x: -0.24, y: 0.7 } : { x: -0.7, y: -0.2 };
+  return { x, y, radius: hasRings ? radius * 0.72 : radius };
+}
 
 export function getMoonPlacement(phase: JourneyPhase, isNarrow: boolean): MoonPlacement | null {
   return placements[phase]?.[isNarrow ? "narrow" : "wide"] ?? null;

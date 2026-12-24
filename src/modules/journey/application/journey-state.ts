@@ -1,4 +1,6 @@
 import type { NameOriginStep } from "@/modules/guide";
+import { DEFAULT_SOUND_LEVELS, type SoundLevels } from "@/shared/audio/sound-levels";
+import type { PlanetId } from "@/modules/space";
 import type { SectionId } from "../domain/journey-section";
 
 /** Seções que acontecem em volta do planeta, na ordem da viagem. */
@@ -37,6 +39,23 @@ export function hasNimbaInCorner(phase: JourneyPhase): boolean {
   return isOrbitalPhase(phase) || surfacePhases.includes(phase) || phase === "exploring";
 }
 
+const sectionsByPhase: Partial<Record<JourneyPhase, SectionId>> = {
+  salvador: "sobre",
+  about: "sobre",
+  experience: "experiencia",
+  certifications: "certificacoes",
+  projects: "projetos",
+  "sao-paulo": "tecnologias",
+  technologies: "tecnologias",
+  "fiber-flight": "contato",
+  contact: "contato",
+};
+
+/** Seção em que a pessoa está, ou para a qual está indo. */
+export function getSectionInView(phase: JourneyPhase): SectionId {
+  return sectionsByPhase[phase] ?? "inicio";
+}
+
 export type JourneyPanel =
   | "loading"
   | "welcome"
@@ -65,11 +84,15 @@ export interface JourneyState {
   isMenuOpen: boolean;
   isNimbaEnabled: boolean;
   isSoundEnabled: boolean;
+  soundLevels: SoundLevels;
   canSkipIntroduction: boolean;
   canSkipArrival: boolean;
   canSkipLaunch: boolean;
   nameOriginStep: NameOriginStep | null;
   moonPhaseIndex: number;
+  /** Planeta visto de perto na exploração, ou null quando a Lua está em cena. */
+  chosenPlanet: PlanetId | null;
+  isFollowingStation: boolean;
   /** Parada da seção em visita, ou null fora das seções. */
   stopIndex: number | null;
   openDetail: OpenDetail | null;
@@ -90,11 +113,14 @@ export const initialJourneyState: JourneyState = {
   isMenuOpen: false,
   isNimbaEnabled: true,
   isSoundEnabled: true,
+  soundLevels: DEFAULT_SOUND_LEVELS,
   canSkipIntroduction: false,
   canSkipArrival: false,
   canSkipLaunch: false,
   nameOriginStep: null,
   moonPhaseIndex: 1,
+  chosenPlanet: null,
+  isFollowingStation: false,
   stopIndex: null,
   openDetail: null,
   displayedDetail: null,

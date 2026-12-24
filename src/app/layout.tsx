@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   title: "Gabriel Falcão | Desenvolvedor Backend Java",
   description:
     "Portfólio de Gabriel Falcão, Desenvolvedor Backend Java com Spring Boot, sistemas distribuídos e AWS.",
-  icons: { icon: "/icons/favicon-gabriel.svg", shortcut: "/icons/favicon-gabriel.svg" },
+  icons: { icon: "/icons/favicon.svg", shortcut: "/icons/favicon.svg" },
   openGraph: {
     title: "Gabriel Falcão | Desenvolvedor Backend Java",
     description: "Projetos e experiência em Backend Java, Spring Boot, sistemas distribuídos e AWS.",
