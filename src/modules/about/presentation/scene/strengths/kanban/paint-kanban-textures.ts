@@ -1,5 +1,5 @@
 import type { CanvasTexture } from "three";
-import { createGradient, paintTexture, traceRoundedRectangle } from "../canvas-texture";
+import { createGradient, paintTexture, traceRoundedRectangle } from "@/shared/three/canvas-texture";
 
 const CARD_ACCENTS = ["#5fd0ff", "#ffb070", "#a98bff", "#6ff0c0"] as const;
 

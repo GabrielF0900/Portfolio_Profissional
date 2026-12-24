@@ -50,5 +50,6 @@ export const experiencesData: readonly Experience[] = [
     responsibilities: [],
     achievements: [],
     technologies: [],
+    hasRecommendationLetter: true,
   },
 ];

@@ -4,8 +4,8 @@ import type { Store } from "@/shared/state/create-store";
 import { useStore } from "@/shared/state/use-store";
 import type { CaptionState } from "../application/Narrator";
 
-/** No centro, ao lado da Nimba ou acima da navegação de uma seção. */
-export type CaptionPlacement = "center" | "beside-nimba" | "section";
+/** No centro, ao lado da Nimba, acima da navegação de uma seção ou sobre um painel de detalhes. */
+export type CaptionPlacement = "center" | "beside-nimba" | "section" | "detail";
 
 interface CaptionsProps {
   captions: Store<CaptionState>;
@@ -16,6 +16,8 @@ const placementClassNames: Readonly<Record<CaptionPlacement, string>> = {
   center: "bottom-[34px] left-1/2 w-[min(760px,calc(100vw-48px))]",
   "beside-nimba":
     "bottom-[34px] left-[71%] w-[min(520px,46vw)] narrow:left-1/2 narrow:w-[calc(100vw-48px)]",
+  detail:
+    "caption-over-detail bottom-3.5 left-1/2 z-[70] w-[min(980px,calc(100vw-32px))] !text-[16.5px]",
   section:
     "bottom-[34px] left-[71%] w-[min(520px,46vw)] narrow:bottom-[82px] narrow:left-1/2 narrow:w-[calc(100vw-32px)] narrow:text-wrap narrow:text-[15px] narrow:leading-[1.4] narrow:before:!top-0",
 };

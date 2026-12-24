@@ -8,7 +8,8 @@ export type JourneyPhase =
   | "introduction"
   | "exploring"
   | "salvador"
-  | "about";
+  | "about"
+  | "experience";
 
 export type JourneyPanel =
   | "loading"
@@ -16,6 +17,13 @@ export type JourneyPanel =
   | "tour-choice"
   | "exploring"
   | "section-stop";
+
+/** Projeto ou documento aberto por cima da cena. */
+export interface OpenDetail {
+  id: string;
+  /** Ponto da tela de onde o painel sai, em porcentagem. */
+  origin: { x: number; y: number };
+}
 
 /** O que a interface precisa saber da viagem. */
 export interface JourneyState {
@@ -34,6 +42,7 @@ export interface JourneyState {
   moonPhaseIndex: number;
   /** Parada da seção em visita, ou null fora das seções. */
   stopIndex: number | null;
+  openDetail: OpenDetail | null;
   /** Seção aberta na versão em texto, ou null quando a viagem está em cena. */
   textVersionSection: SectionId | null;
   loadingError: string | null;
@@ -53,6 +62,7 @@ export const initialJourneyState: JourneyState = {
   nameOriginStep: null,
   moonPhaseIndex: 1,
   stopIndex: null,
+  openDetail: null,
   textVersionSection: null,
   loadingError: null,
 };

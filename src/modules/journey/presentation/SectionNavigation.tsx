@@ -13,7 +13,7 @@ interface SectionNavigationProps {
 /** Botões e pontos para passear pelas paradas de uma seção. */
 export function SectionNavigation(props: SectionNavigationProps) {
   const { tour, stopIndex, onStep, onSelectStop } = props;
-  const { title, stops } = tour;
+  const { title, stops, nextSection } = tour;
   const visibility = stopIndex === null ? "invisible opacity-0" : "visible opacity-100";
 
   return (
@@ -36,7 +36,7 @@ export function SectionNavigation(props: SectionNavigationProps) {
       <PillButton
         variant="secondary"
         className="!min-h-12 !px-6 [&[hidden]]:hidden"
-        hidden={stopIndex === stops.length - 1}
+        hidden={stopIndex === stops.length - 1 && !nextSection}
         onClick={() => onStep(1)}
       >
         Próximo

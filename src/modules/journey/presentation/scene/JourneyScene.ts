@@ -1,5 +1,6 @@
 import { LinearSRGBColorSpace, Scene, WebGLRenderer, type Texture } from "three";
 import { loadSalvadorScene, type SalvadorScene } from "@/modules/about/scene";
+import { loadExperienceRoute, type ExperienceRoute } from "@/modules/experience/scene";
 import { Narrator, narrations, type CaptionState } from "@/modules/guide";
 import { Nimba } from "@/modules/guide/scene";
 import { OpeningScene } from "@/modules/opening/scene";
@@ -14,13 +15,15 @@ import { Timeline } from "@/shared/time/Timeline";
 import { JourneyDirector } from "../../application/JourneyDirector";
 import type { JourneyState } from "../../application/journey-state";
 import { aboutTourData } from "../../infrastructure/about-tour-data";
+import { experienceTourData } from "../../infrastructure/experience-tour-data";
 import { SALVADOR } from "../../infrastructure/places-data";
 import { AdaptiveQuality } from "./AdaptiveQuality";
+import { DetailHotspots } from "./DetailHotspots";
 import { LoadingTracker } from "./LoadingTracker";
 import { getMoonPlacement } from "./moon-placements";
 import { OrbitCamera } from "./OrbitCamera";
 import { connectPointerControls } from "./PointerControls";
-import { SceneLabels, type SceneLabelElements } from "./SceneLabels";
+import { SceneLabels, type LocationLabel, type SceneLabelElements } from "./SceneLabels";
 import { connectSectionGestures } from "./SectionGestures";
 
 export interface JourneySceneOptions {
@@ -28,6 +31,8 @@ export interface JourneySceneOptions {
   /** Área da viagem inteira, com os painéis por cima da cena. */
   surface: HTMLElement;
   labels: SceneLabelElements;
+  /** Botões que acompanham os objetos clicáveis, pelo identificador do detalhe. */
+  hotspots: ReadonlyMap<string, HTMLElement>;
   journey: Store<JourneyState>;
   captions: Store<CaptionState>;
   fonts: { code: string; text: string };
@@ -38,8 +43,11 @@ const COMPACT_SCREEN_SIZE = 560;
 const LONGEST_SIMULATED_FRAME = 0.05;
 const RESIZE_DELAY = 120;
 const SHADER_COMPILE_TIMEOUT = 12_000;
-/** Fontes, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta, Salvador e shaders. */
-const LOADING_STEPS = 14;
+/**
+ * Fontes, imagens, 4 canais de ruído, partículas, céu, 4 texturas do planeta, Salvador,
+ * Experiência e shaders.
+ */
+const LOADING_STEPS = 15;
 
 function readViewport(): Viewport {
   const { innerWidth: width, innerHeight: height } = window;
@@ -82,6 +90,9 @@ export class JourneyScene {
   private space: SpaceScene | null = null;
   private opening: OpeningScene | null = null;
   private salvador: SalvadorScene | null = null;
+  private experience: ExperienceRoute | null = null;
+  private readonly hotspots: DetailHotspots;
+  private focusedDetail: string | null = null;
   private descent: DescentEffects | null = null;
   private nimba: Nimba | null = null;
   private labels: SceneLabels | null = null;
@@ -100,6 +111,7 @@ export class JourneyScene {
       () => this.applySize(),
       () => this.reduceDetail(),
     );
+    this.hotspots = new DetailHotspots(options.hotspots);
     this.narrator = new Narrator(narrations, this.sound, this.timeline, options.captions);
     this.director = new JourneyDirector({
       store: options.journey,
@@ -117,6 +129,12 @@ export class JourneyScene {
         depart: (seconds) => this.salvador?.depart(seconds),
       },
       aboutTour: aboutTourData,
+      experience: {
+        enter: (stop, seconds) => this.experience?.enter(stop, seconds),
+        showStop: (stop, seconds) => this.experience?.showStop(stop, seconds),
+        depart: (seconds) => this.experience?.depart(seconds),
+      },
+      experienceTour: experienceTourData,
       prefersReducedMotion: this.prefersReducedMotion,
     });
     this.disconnectPointer = connectPointerControls({
@@ -127,8 +145,9 @@ export class JourneyScene {
     });
     this.disconnectGestures = connectSectionGestures({
       surface: options.surface,
-      canStep: () => !options.journey.getState().isMenuOpen && this.director.aboutVisit.canStep,
-      onStep: (direction) => this.director.aboutVisit.step(direction),
+      canStep: () =>
+        !options.journey.getState().isMenuOpen && Boolean(this.director.currentVisit?.canStep),
+      onStep: (direction) => this.director.currentVisit?.step(direction),
     });
     this.applySize();
     this.listenToWindow();
@@ -167,10 +186,24 @@ export class JourneyScene {
     if (this.isDisposed) return;
     this.salvador = salvador;
     await completeStep();
+    const experience = await loadExperienceRoute(this.renderer, {
+      uniforms: space.uniforms,
+      isCompact: this.isCompact,
+      fontFamily: this.options.fonts.text,
+    });
+    if (this.isDisposed) return;
+    this.experience = experience;
+    await completeStep();
     await this.compileShaders(space);
     await completeStep();
-    /* preparada enquanto a abertura toca, para a chegada a Salvador não travar */
+    /* preparadas enquanto a abertura toca, para a chegada às seções não travar */
     await this.renderer.compileAsync(salvador.scene, salvador.camera);
+    await this.renderer.compileAsync(
+      experience.object,
+      this.orbitCamera.camera,
+      space.foreground,
+    );
+    space.foreground.add(experience.object);
   }
 
   dispose(): void {
@@ -180,6 +213,11 @@ export class JourneyScene {
     this.disconnectGestures();
     this.sound.dispose();
     this.renderer.dispose();
+  }
+
+  /** Destaca na cena o objeto apontado pela pessoa. */
+  focusDetail(id: string | null): void {
+    this.focusedDetail = id;
   }
 
   playTap(): void {
@@ -251,8 +289,6 @@ export class JourneyScene {
   private update(deltaSeconds: number): void {
     this.timeline.advance(deltaSeconds);
     this.narrator.update();
-    this.orbitCamera.update(deltaSeconds);
-
     const frame: FrameContext = {
       deltaSeconds,
       camera: this.orbitCamera.camera,
@@ -260,10 +296,16 @@ export class JourneyScene {
       pixelScale: this.pixelScale,
       prefersReducedMotion: this.prefersReducedMotion,
     };
+    this.experience?.update(frame, {
+      pointer: this.orbitCamera.pointerPosition,
+      focusedDetail: this.focusedDetail,
+    });
+    this.orbitCamera.update(deltaSeconds, this.experience?.cameraView ?? null);
     this.updateOpening(frame);
     if (this.isInSalvador) this.updateSalvador(frame);
     else this.updateSpace(frame);
     this.updateOverlay(frame);
+    this.hotspots.update(frame, this.experience?.detailTargets ?? []);
   }
 
   private updateOpening(frame: FrameContext): void {
@@ -291,8 +333,13 @@ export class JourneyScene {
       ? smootherStep((seconds - 0.2) / 0.6)
       : smootherStep((seconds - 3.5) / 2.6);
     const hasPlanetFormed = planetVisibility > 0.95;
-    const showsLocation = orbitCamera.destination === "salvador" && orbitCamera.flightCompletion > 0.45;
-    const isMoonInView = hasPlanetFormed && orbitCamera.flightCompletion > 0.55;
+    const isInExperience = phase === "experience";
+    const routePresence = this.experience?.cameraView.presence ?? 0;
+    const isAtRouteOverview = isInExperience && Boolean(this.experience?.isAtOverview);
+    const locationLabel = this.getLocationLabel(isAtRouteOverview && routePresence > 0.9);
+    const isMoonInView = isInExperience
+      ? isAtRouteOverview && routePresence > 0.9
+      : orbitCamera.flightCompletion > 0.55;
 
     space.update(frame, {
       planetVisibility,
@@ -301,17 +348,34 @@ export class JourneyScene {
       sun: orbitCamera.sunPosition,
       skyRotation: orbitCamera.skyRotation,
       verticalShift: -orbitCamera.centerOffset.y,
-      showsComets: phase !== "salvador" && planetVisibility > 0.6,
-      satellitesOpacity: planetVisibility > 0.6 ? (phase === "salvador" ? 0.75 : 1) : 0,
-      showsLocation,
+      lowCloudsIntensity: 1 - 0.12 * routePresence,
+      showsComets: phase !== "salvador" && !isInExperience && planetVisibility > 0.6,
+      satellitesOpacity: planetVisibility > 0.6 ? this.satellitesOpacity : 0,
+      showsLocation: locationLabel !== "hidden",
       isFlying: hasPlanetFormed,
       isExploring: phase === "exploring" && orbitCamera.flightCompletion > 0.6,
-      moonPlacement: isMoonInView ? getMoonPlacement(phase, frame.viewport.isNarrow) : null,
+      moonPlacement:
+        hasPlanetFormed && isMoonInView ? getMoonPlacement(phase, frame.viewport.isNarrow) : null,
     });
-    this.labels?.update(frame, showsLocation);
+    this.labels?.update(
+      frame,
+      isInExperience && frame.viewport.isNarrow ? "hidden" : locationLabel,
+    );
     if (space.moon) {
       this.options.journey.setState({ moonPhaseIndex: space.moon.cycle.phaseIndex });
     }
+  }
+
+  private getLocationLabel(isRouteInView: boolean): LocationLabel {
+    const { destination, flightCompletion } = this.orbitCamera;
+    if (isRouteInView) return "below-route";
+    return destination === "salvador" && flightCompletion > 0.45 ? "beside-marker" : "hidden";
+  }
+
+  private get satellitesOpacity(): number {
+    const { phase } = this.options.journey.getState();
+    if (phase === "experience") return 0;
+    return phase === "salvador" ? 0.75 : 1;
   }
 
   private updateSalvador(frame: FrameContext): void {
@@ -336,8 +400,8 @@ export class JourneyScene {
     const { phase } = this.options.journey.getState();
     this.nimba?.update(frame, {
       isPresent: this.director.isNimbaPresent,
-      isInCorner: ["exploring", "salvador", "about"].includes(phase),
-      isDocked: isDescending || this.isInSalvador,
+      isInCorner: ["exploring", "salvador", "about", "experience"].includes(phase),
+      isDocked: isDescending || this.isInSalvador || phase === "experience",
       dimming: this.isInSalvador ? clamp(this.salvador?.dawn ?? 0) : 0,
       shape: this.director.nimbaShape,
       voiceLevel: this.narrator.voiceLevel,

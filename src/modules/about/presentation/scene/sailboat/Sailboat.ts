@@ -2,7 +2,7 @@ import { Color, DoubleSide, Group, Mesh, ShaderMaterial, type BufferGeometry } f
 import { disableFrustumCulling } from "@/shared/three/disable-frustum-culling";
 import type { SalvadorUniforms } from "../salvador-uniforms";
 import { lightingChunks } from "../shaders/lighting-chunks";
-import { mergeColoredGeometries } from "../solid/merge-colored-geometries";
+import { mergeColoredGeometries } from "@/shared/three/merge-colored-geometries";
 import { createSolidMaterial } from "../solid/solid-material";
 import { getWaveHeight } from "../environment/wave-height";
 import { FishingRod } from "./FishingRod";

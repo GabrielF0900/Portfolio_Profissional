@@ -1,7 +1,8 @@
-import { MathUtils, Matrix3, Matrix4, PerspectiveCamera } from "three";
+import { MathUtils, Matrix3, Matrix4, PerspectiveCamera, Quaternion } from "three";
 import { clamp, easeFactor, lerp, smootherStep } from "@/shared/math/interpolation";
 import type { Viewport } from "@/shared/three/frame-context";
 import { toGlobePosition, type GeographicPoint } from "@/shared/three/geographic-coordinates";
+import type { SectionCameraView } from "@/shared/three/section-camera-view";
 import type { JourneyCamera } from "../../application/ports";
 import type { CameraPose, CameraPoseId } from "../../domain/camera-pose";
 import { cameraPosesData } from "../../infrastructure/camera-poses-data";
@@ -18,10 +19,13 @@ const IDLE_DRIFT: Readonly<Record<CameraPoseId, number>> = {
   salvador: 0,
   descent: 0.45,
   ascent: 0.45,
+  routes: 0.45,
 };
 /** Abaixo desta distância, em raios da Terra, a altura é percorrida em escala logarítmica. */
 const NEAR_SURFACE_DISTANCE = 1.1;
 const LOWEST_DISTANCE = 0.994;
+const SECTION_NEAR_PLANE = 0.004;
+const SECTION_SUN_LATITUDE = 8;
 
 /** Giro dado pela pessoa em cima do enquadramento. */
 interface ManualRotation {
@@ -70,6 +74,10 @@ export class OrbitCamera implements JourneyCamera {
   private readonly smoothPointer = { x: 0, y: 0 };
   private readonly skyMatrix = new Matrix4();
   private readonly stepMatrix = new Matrix4();
+  private readonly skyOrientation = new Quaternion();
+  private readonly sectionSkyOrientation = new Quaternion();
+  /** Câmera da seção em órbita, enquanto ela estiver em cena. */
+  private sectionView: SectionCameraView | null = null;
 
   constructor(
     private viewport: Viewport,
@@ -104,9 +112,12 @@ export class OrbitCamera implements JourneyCamera {
   /** Direção do Sol. Girar o planeta à mão não muda a hora do dia. */
   get sunPosition(): GeographicPoint {
     const manualLongitude = this.poseId === "exploring" ? 0 : this.manual.longitude;
+    const longitude = this.pose.longitude + manualLongitude + this.pose.sunLongitude;
+    if (!this.sectionView) return { latitude: this.pose.sunLatitude, longitude };
+    const { presence, sunLongitude } = this.sectionView;
     return {
-      latitude: this.pose.sunLatitude,
-      longitude: this.pose.longitude + manualLongitude + this.pose.sunLongitude,
+      latitude: lerp(this.pose.sunLatitude, SECTION_SUN_LATITUDE, presence),
+      longitude: longitude + normalizeAngle(sunLongitude - longitude) * presence,
     };
   }
 
@@ -160,7 +171,9 @@ export class OrbitCamera implements JourneyCamera {
     if (this.poseId === "exploring") this.manual.zoom = clamp(this.manual.zoom + amount, -0.55, 0.6);
   }
 
-  update(deltaSeconds: number): void {
+  /** Uma seção em órbita assume a câmera aos poucos, conforme a sua presença. */
+  update(deltaSeconds: number, sectionView: SectionCameraView | null): void {
+    this.sectionView = sectionView && sectionView.presence > 0 ? sectionView : null;
     if (this.flightProgress < 1) this.advanceFlight(deltaSeconds);
     else this.drift(deltaSeconds);
 
@@ -168,6 +181,7 @@ export class OrbitCamera implements JourneyCamera {
     this.smoothPointer.x += (this.pointer.x - this.smoothPointer.x) * ease;
     this.smoothPointer.y += (this.pointer.y - this.smoothPointer.y) * ease;
     this.placeCamera();
+    if (this.sectionView) this.approachSection(this.sectionView);
     this.rotateSky();
   }
 
@@ -219,30 +233,69 @@ export class OrbitCamera implements JourneyCamera {
     camera.rotateX(MathUtils.degToRad(pose.tilt));
     const distance = position.length();
     camera.near = distance < 1.4 ? 0.002 + (distance - 1) * 0.1 : 0.05;
+    this.updateProjection(pose.offsetX, pose.offsetY);
+  }
+
+  /** Mistura as duas câmeras, com a altura em escala logarítmica para não atravessar o chão. */
+  private approachSection({ position, quaternion, offset, presence }: SectionCameraView): void {
+    const { camera, pose } = this;
+    const altitude = Math.exp(
+      lerp(Math.log(camera.position.length() - 1), Math.log(position.length() - 1), presence),
+    );
+    camera.position
+      .normalize()
+      .lerp(position.clone().normalize(), presence)
+      .normalize()
+      .multiplyScalar(1 + altitude);
+    camera.quaternion.slerp(quaternion, presence);
+    camera.near = SECTION_NEAR_PLANE;
+    this.updateProjection(
+      lerp(pose.offsetX, offset.x, presence),
+      lerp(pose.offsetY, offset.y, presence),
+    );
+  }
+
+  /** Desloca o centro da imagem para abrir espaço aos textos. */
+  private updateProjection(offsetX: number, offsetY: number): void {
+    const { camera } = this;
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
-
-    /* desloca o centro da imagem para abrir espaço aos textos */
-    camera.projectionMatrix.elements[8] = -pose.offsetX;
-    camera.projectionMatrix.elements[9] = -pose.offsetY;
+    camera.projectionMatrix.elements[8] = -offsetX;
+    camera.projectionMatrix.elements[9] = -offsetY;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
 
   /** O céu gira por conta própria, para Andrômeda ficar no lugar certo em cada cena. */
   private rotateSky(): void {
-    const { pose, manual, smoothPointer, pointerInfluence, skyMatrix, stepMatrix } = this;
-    const parallax = -0.02 * pointerInfluence;
-    const x =
-      (pose.skyX - pose.offsetX + smoothPointer.x * parallax) *
-      this.viewport.aspect *
-      HALF_VIEW_TANGENT;
-    const y = (pose.skyY - pose.offsetY + smoothPointer.y * parallax) * HALF_VIEW_TANGENT;
-
+    const { pose, manual, skyMatrix, stepMatrix, sectionView } = this;
+    this.aimSky({ x: pose.skyX, y: pose.skyY }, { x: pose.offsetX, y: pose.offsetY });
     skyMatrix
-      .makeRotationY(-Math.atan(x))
-      .multiply(stepMatrix.makeRotationX(Math.atan(y / Math.hypot(1, x))))
       .multiply(stepMatrix.makeRotationX(MathUtils.degToRad(manual.latitude)))
       .multiply(stepMatrix.makeRotationY(MathUtils.degToRad(-manual.longitude)));
+
+    if (sectionView) {
+      this.skyOrientation.setFromRotationMatrix(skyMatrix);
+      this.aimSky(sectionView.sky, sectionView.offset);
+      this.sectionSkyOrientation.setFromRotationMatrix(skyMatrix);
+      skyMatrix.makeRotationFromQuaternion(
+        this.skyOrientation.slerp(this.sectionSkyOrientation, sectionView.presence),
+      );
+    }
     this.skyRotation.setFromMatrix4(skyMatrix);
+  }
+
+  /** Gira o céu até Andrômeda ficar no ponto pedido da tela. */
+  private aimSky(
+    sky: Readonly<{ x: number; y: number }>,
+    offset: Readonly<{ x: number; y: number }>,
+  ): void {
+    const { smoothPointer, pointerInfluence, skyMatrix, stepMatrix } = this;
+    const parallax = -0.02 * pointerInfluence;
+    const x =
+      (sky.x - offset.x + smoothPointer.x * parallax) * this.viewport.aspect * HALF_VIEW_TANGENT;
+    const y = (sky.y - offset.y + smoothPointer.y * parallax) * HALF_VIEW_TANGENT;
+    skyMatrix
+      .makeRotationY(-Math.atan(x))
+      .multiply(stepMatrix.makeRotationX(Math.atan(y / Math.hypot(1, x))));
   }
 }

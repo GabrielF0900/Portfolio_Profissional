@@ -67,4 +67,24 @@ export const narrationsData: Readonly<Record<NarrationId, Narration>> = {
     "career-goal",
     "O objetivo agora é a primeira posição em desenvolvimento backend com Java. O currículo completo está aqui, pronto para baixar.",
   ),
+  "experience-routes": createNarration(
+    "experience-routes",
+    "De Salvador saem as rotas de luz. Cada uma leva a uma etapa da experiência de Gabriel.",
+  ),
+  "neukox-team": createNarration(
+    "neukox-team",
+    "A primeira parada é a Neukox, uma iniciativa educacional de desenvolvimento colaborativo. Gabriel fundou e liderou a equipe por um ano, na entrega de três sistemas.",
+  ),
+  "automated-deploy": createNarration(
+    "automated-deploy",
+    "Na Neukox, o código seguia um caminho automático: desenvolvimento, GitHub Actions, Docker e deploy. Assim, toda entrega passava pelo mesmo processo.",
+  ),
+  "team-leadership": createNarration(
+    "team-leadership",
+    "Liderar também foi organizar pessoas: definir a arquitetura, escolher prioridades e revisar o código. Com isso, a equipe ganhou velocidade, produtividade e qualidade.",
+  ),
+  "rumo-platform": createNarration(
+    "rumo-platform",
+    "Em 2026 veio a Rumo, uma plataforma educacional criada na extensão universitária, com setenta guias em seis áreas. O projeto rendeu a Gabriel uma carta de recomendação, com o selo do Governo da Bahia.",
+  ),
 };

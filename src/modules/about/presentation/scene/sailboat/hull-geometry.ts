@@ -1,7 +1,7 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry, type BufferGeometry } from "three";
 import { lerp } from "@/shared/math/interpolation";
 import { createFacetedGeometry } from "@/shared/three/create-geometry";
-import type { ColoredPart, Rgb } from "../solid/merge-colored-geometries";
+import type { ColoredPart, Rgb } from "@/shared/three/merge-colored-geometries";
 import { createLimbGeometry, createRodGeometry, type Point3 } from "../solid/rod-geometry";
 
 const LENGTH_STEPS = 26;

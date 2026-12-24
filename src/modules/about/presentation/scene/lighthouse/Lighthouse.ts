@@ -11,7 +11,7 @@ import {
 import type { FrameContext } from "@/shared/three/frame-context";
 import { LIGHTHOUSE_POSITION } from "../salvador-layout";
 import type { SalvadorUniforms } from "../salvador-uniforms";
-import { mergeColoredGeometries } from "../solid/merge-colored-geometries";
+import { mergeColoredGeometries } from "@/shared/three/merge-colored-geometries";
 import { createSolidMaterial } from "../solid/solid-material";
 import { createFortParts } from "./fort-geometry";
 import { createPalmParts } from "./palm-geometry";

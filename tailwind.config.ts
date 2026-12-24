@@ -7,6 +7,8 @@ const config: Config = {
       screens: {
         /* telas em pé, como a de um celular */
         narrow: { raw: "(max-aspect-ratio: 9/10)" },
+        /* telas baixas, como a de um notebook pequeno */
+        low: { raw: "(max-height: 760px) and (min-aspect-ratio: 9/10)" },
         short: { raw: "(max-height: 640px) and (min-aspect-ratio: 9/10)" },
       },
       colors: {

@@ -3,6 +3,7 @@ import { DocumentSection } from "@/shared/ui/DocumentSection";
 import { ExternalLink } from "@/shared/ui/ExternalLink";
 import { TagList } from "@/shared/ui/TagList";
 import type { Experience } from "../domain/experience";
+import { LetterDownloadLink } from "./LetterDetailSheet";
 import { experiencesData } from "../infrastructure/experiences-data";
 
 function LabeledList({ title, items }: { title: string; items: string[] }) {
@@ -50,6 +51,11 @@ function ExperienceArticle({ experience }: { experience: Experience }) {
             Visitar organização
           </ExternalLink>
         </p>
+      )}
+      {experience.hasRecommendationLetter && (
+        <div className="mt-6">
+          <LetterDownloadLink />
+        </div>
       )}
     </article>
   );

@@ -1,7 +1,7 @@
 import { BufferAttribute, type BufferGeometry } from "three";
 import { lerp, smoothStep } from "@/shared/math/interpolation";
 import { createGeometry } from "@/shared/three/create-geometry";
-import type { Rgb } from "../solid/merge-colored-geometries";
+import type { Rgb } from "@/shared/three/merge-colored-geometries";
 import type { Point3 } from "../solid/rod-geometry";
 
 const LENGTH_STEPS = 40;

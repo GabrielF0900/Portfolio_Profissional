@@ -1,6 +1,6 @@
 import { CylinderGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from "three";
 import { lerp } from "@/shared/math/interpolation";
-import type { ColoredPart, Rgb } from "../solid/merge-colored-geometries";
+import type { ColoredPart, Rgb } from "@/shared/three/merge-colored-geometries";
 
 export const TOWER_X = 1.05;
 

@@ -1,6 +1,6 @@
 import { CylinderGeometry, type BufferGeometry } from "three";
 import { createFacetedGeometry } from "@/shared/three/create-geometry";
-import type { ColoredPart } from "../solid/merge-colored-geometries";
+import type { ColoredPart } from "@/shared/three/merge-colored-geometries";
 import type { Point3 } from "../solid/rod-geometry";
 
 interface Palm {

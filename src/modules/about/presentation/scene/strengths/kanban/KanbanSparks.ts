@@ -6,7 +6,7 @@ import {
   Vector3,
   type IUniform,
 } from "three";
-import type { Rgb } from "../../solid/merge-colored-geometries";
+import type { Rgb } from "@/shared/three/merge-colored-geometries";
 import lightDotFragment from "../shaders/light-dot.frag.glsl";
 import { symbolGlowOptions } from "../symbol-material-options";
 import kanbanSparksVertex from "./shaders/kanban-sparks.vert.glsl";

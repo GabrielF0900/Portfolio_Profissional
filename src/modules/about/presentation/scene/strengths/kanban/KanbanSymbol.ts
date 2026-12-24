@@ -2,7 +2,7 @@ import { Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type Texture } fro
 import { smoothStep } from "@/shared/math/interpolation";
 import { disableFrustumCulling } from "@/shared/three/disable-frustum-culling";
 import { kanbanBoardData } from "../../../../infrastructure/kanban-board-data";
-import type { Rgb } from "../../solid/merge-colored-geometries";
+import type { Rgb } from "@/shared/three/merge-colored-geometries";
 import type { StrengthSymbol, SymbolFrame, SymbolOptions } from "../StrengthSymbol";
 import { symbolPanelOptions } from "../symbol-material-options";
 import { KanbanCard } from "./KanbanCard";

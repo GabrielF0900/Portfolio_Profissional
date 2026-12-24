@@ -49,6 +49,17 @@
     background: radial-gradient(closest-side, rgb(0 2 10 / 0.62), rgb(0 2 10 / 0.34) 55%, transparent);
   }
 
+  /* Sobre um painel aberto, a legenda ganha um fundo firme. */
+  .caption-over-detail {
+    text-shadow: none;
+  }
+
+  .caption-shade.caption-over-detail::before {
+    @apply rounded-2xl border border-[#96d0ff]/30;
+    inset: -9px -16px;
+    background: rgb(2 8 28 / 0.9);
+  }
+
   .panel-shade::before {
     inset: -150px -200px -150px -260px;
     background: radial-gradient(closest-side, rgb(1 4 14 / 0.74), rgb(1 4 14 / 0.42) 60%, transparent);

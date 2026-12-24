@@ -14,7 +14,7 @@ import { disableFrustumCulling } from "@/shared/three/disable-frustum-culling";
 import type { FrameContext } from "@/shared/three/frame-context";
 import { getWaveHeight } from "../environment/wave-height";
 import type { SalvadorUniforms } from "../salvador-uniforms";
-import { mergeColoredGeometries } from "../solid/merge-colored-geometries";
+import { mergeColoredGeometries } from "@/shared/three/merge-colored-geometries";
 import type { Point3 } from "../solid/rod-geometry";
 import { createSolidMaterial } from "../solid/solid-material";
 import type { Sailboat } from "./Sailboat";

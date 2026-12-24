@@ -7,7 +7,7 @@ import {
 } from "three";
 import { createSeededRandom } from "@/shared/math/seeded-random";
 import { createFacetedGeometry } from "@/shared/three/create-geometry";
-import type { ColoredPart, Rgb } from "../solid/merge-colored-geometries";
+import type { ColoredPart, Rgb } from "@/shared/three/merge-colored-geometries";
 import type { Point3 } from "../solid/rod-geometry";
 
 const CORNERS = 10;

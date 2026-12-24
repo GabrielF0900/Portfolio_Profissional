@@ -9,7 +9,6 @@ interface AboutStopPanelsProps {
   /** Parada com o texto na tela, ou null enquanto a câmera voa. */
   visibleStop: AboutStop | null;
   onReturnToPlanet: () => void;
-  onReadNextSection: () => void;
 }
 
 const strengthStops: readonly AboutStop[] = [
@@ -20,7 +19,7 @@ const strengthStops: readonly AboutStop[] = [
 
 /** Textos das seis paradas da seção Sobre. */
 export function AboutStopPanels(props: AboutStopPanelsProps) {
-  const { visibleStop, onReturnToPlanet, onReadNextSection } = props;
+  const { visibleStop, onReturnToPlanet } = props;
   const { displayName, role, biography, highlightedTerms, strengths, goal, resume } = profileData;
 
   return (
@@ -58,13 +57,7 @@ export function AboutStopPanels(props: AboutStopPanelsProps) {
             Voltar ao planeta
           </PillButton>
         </div>
-        <p className="text-[15px]">
-          A próxima parada é Experiência, por enquanto{" "}
-          <button type="button" className="text-link" onClick={onReadNextSection}>
-            na versão em texto
-          </button>
-          .
-        </p>
+        <p className="text-[15px]">A próxima parada é Experiência.</p>
       </StopPanel>
     </>
   );

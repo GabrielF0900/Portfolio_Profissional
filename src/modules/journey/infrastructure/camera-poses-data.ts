@@ -62,4 +62,13 @@ export const cameraPosesData: Readonly<Record<CameraPoseId, ResponsiveCameraPose
     },
     { offsetX: 0 },
   ),
+  /* de onde a câmera parte para acompanhar as rotas de luz */
+  routes: createPose(
+    {
+      latitude: -14, longitude: -34, distance: 1.62, tilt: 24,
+      offsetX: 0.3, offsetY: -0.1, skyX: -0.62, skyY: 0.62,
+      sunLongitude: -114, sunLatitude: -6,
+    },
+    { distance: 1.9, offsetX: 0, offsetY: -0.2, skyX: -0.2, skyY: 0.8 },
+  ),
 };

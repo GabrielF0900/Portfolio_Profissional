@@ -29,6 +29,8 @@ export interface SpaceView {
   sun: GeographicPoint;
   skyRotation: Matrix3;
   verticalShift: number;
+  /** Quanto as nuvens baixas se destacam perto da superfície, de 0 a 1. */
+  lowCloudsIntensity: number;
   showsComets: boolean;
   /** De 0 a 1. */
   satellitesOpacity: number;
@@ -156,7 +158,8 @@ export class SpaceScene {
     uniforms.uVerticalShift.value = view.verticalShift;
     uniforms.uCameraPosition.value.copy(camera.position);
     uniforms.uSunDirection.value.copy(toGlobePosition(view.sun));
-    uniforms.uProximity.value = 1 - smootherStep((camera.position.length() - 1.02) / 0.34);
+    uniforms.uProximity.value =
+      view.lowCloudsIntensity * (1 - smootherStep((camera.position.length() - 1.02) / 0.34));
     this.earth.object.visible = view.planetVisibility > 0.001;
     this.lowClouds.update();
   }

@@ -9,4 +9,6 @@ export interface Experience {
   achievements: string[];
   technologies: string[];
   websiteUrl?: string;
+  /** A carta de recomendação pode ser baixada junto com o texto. */
+  hasRecommendationLetter?: boolean;
 }

@@ -1,6 +1,6 @@
 import type { CanvasTexture } from "three";
 import type { CloudFocus, CloudFocusIcon } from "../../../../infrastructure/cloud-focuses-data";
-import { createGradient, paintTexture, traceRoundedRectangle } from "../canvas-texture";
+import { createGradient, paintTexture, traceRoundedRectangle } from "@/shared/three/canvas-texture";
 
 const WIDTH = 608;
 const HEIGHT = 400;

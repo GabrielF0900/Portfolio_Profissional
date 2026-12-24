@@ -1,6 +1,6 @@
 interface TagListProps {
   label: string;
-  items: string[];
+  items: readonly string[];
   className?: string;
 }
 

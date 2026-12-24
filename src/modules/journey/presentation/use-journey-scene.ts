@@ -7,8 +7,10 @@ import type { SceneLabelElements } from "./scene/SceneLabels";
 
 /** Cria a cena 3D uma vez. O Three.js só é baixado aqui, depois que a página já apareceu. */
 export function useJourneyScene() {
+  const surfaceRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<SceneLabelElements>(null);
+  const hotspotsRef = useRef<Map<string, HTMLElement>>(new Map());
   const sceneRef = useRef<JourneyScene | null>(null);
   const [journey] = useState(() => createStore<JourneyState>(initialJourneyState));
   const [captions] = useState(() => createStore<CaptionState>(initialCaptionState));
@@ -29,14 +31,22 @@ export function useJourneyScene() {
       const { JourneyScene } = await import("./scene/JourneyScene");
       const canvas = canvasRef.current;
       const labels = labelsRef.current;
-      if (!isActive || !canvas || !labels) return;
-      const surface = canvas.parentElement ?? canvas;
+      const surface = surfaceRef.current;
+      if (!isActive || !canvas || !labels || !surface) return;
       const styles = getComputedStyle(canvas);
       const fonts = {
         code: styles.getPropertyValue("--font-code"),
         text: styles.getPropertyValue("--font-text"),
       };
-      const scene = new JourneyScene({ canvas, surface, labels, journey, captions, fonts });
+      const scene = new JourneyScene({
+        canvas,
+        surface,
+        labels,
+        hotspots: hotspotsRef.current,
+        journey,
+        captions,
+        fonts,
+      });
       sceneRef.current = scene;
       await scene.load();
     };
@@ -49,5 +59,5 @@ export function useJourneyScene() {
     };
   }, [journey, captions]);
 
-  return { canvasRef, labelsRef, sceneRef, journey, captions };
+  return { surfaceRef, canvasRef, labelsRef, hotspotsRef, sceneRef, journey, captions };
 }

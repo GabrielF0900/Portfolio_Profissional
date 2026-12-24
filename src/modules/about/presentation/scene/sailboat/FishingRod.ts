@@ -1,7 +1,7 @@
 import { Group, Mesh, Vector3 } from "three";
 import { lerp } from "@/shared/math/interpolation";
 import type { SalvadorUniforms } from "../salvador-uniforms";
-import { mergeColoredGeometries, type ColoredPart } from "../solid/merge-colored-geometries";
+import { mergeColoredGeometries, type ColoredPart } from "@/shared/three/merge-colored-geometries";
 import { createLimbGeometry, createRodGeometry, type Point3 } from "../solid/rod-geometry";
 import { createSolidMaterial } from "../solid/solid-material";
 import { FISHER_X, SHIRT, SKIN } from "./hull-geometry";

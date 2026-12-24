@@ -14,7 +14,12 @@ export type NarrationId =
   | "cloud-vision"
   | "attention-to-detail"
   | "agile-culture"
-  | "career-goal";
+  | "career-goal"
+  | "experience-routes"
+  | "neukox-team"
+  | "automated-deploy"
+  | "team-leadership"
+  | "rumo-platform";
 
 export interface Narration {
   text: string;
